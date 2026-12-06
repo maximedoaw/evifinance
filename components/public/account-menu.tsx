@@ -1,0 +1,146 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  ChevronDown,
+  LogOut,
+  ShieldCheck,
+  UserRound,
+} from "lucide-react";
+import { useQuery } from "convex/react";
+
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
+import { api } from "@/convex/_generated/api";
+import { authClient } from "@/lib/auth-client";
+
+export function AccountMenu({ compact = false }: { compact?: boolean }) {
+  const router = useRouter();
+  const { data: session, isPending } = authClient.useSession();
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
+  const isAdmin = useQuery(
+    api.admin.isCurrentUserAdmin,
+    !isPending && session?.user ? {} : "skip",
+  );
+
+  if (isPending || !session?.user) {
+    return (
+      <Button
+        aria-label={compact ? "Je me connecte" : undefined}
+        className={`h-9 rounded-md bg-cyan px-3 text-[11px] font-extrabold uppercase text-white hover:bg-cyan/90 ${
+          compact ? "w-9 px-0" : ""
+        }`}
+        nativeButton={false}
+        render={<Link href="/login" />}
+      >
+        {compact ? <UserRound aria-hidden="true" className="size-4" /> : "Je me connecte"}
+      </Button>
+    );
+  }
+
+  const displayName = session.user.name?.trim() || "Mon compte";
+  const initial = (displayName !== "Mon compte"
+    ? displayName
+    : session.user.email
+  )
+    .trim()
+    .charAt(0)
+    .toUpperCase();
+
+  async function handleSignOut() {
+    setIsSigningOut(true);
+    setSignOutError(null);
+
+    try {
+      const result = await authClient.signOut();
+      if (result.error) {
+        setSignOutError(
+          result.error.message ?? "La déconnexion n’a pas pu aboutir.",
+        );
+        return;
+      }
+
+      router.replace("/");
+      router.refresh();
+    } catch (error) {
+      setSignOutError(
+        error instanceof Error
+          ? error.message
+          : "La déconnexion n’a pas pu aboutir.",
+      );
+    } finally {
+      setIsSigningOut(false);
+    }
+  }
+
+  return (
+    <div className="relative">
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          aria-label="Ouvrir le menu du compte"
+          className={`flex h-9 items-center gap-2 rounded-full border border-border bg-white px-1.5 text-sm font-semibold text-ink shadow-sm transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
+            compact ? "w-9 justify-center px-0" : "rounded-md px-2.5"
+          }`}
+        >
+          <span className="flex size-6 items-center justify-center rounded-full bg-brand text-[11px] font-bold text-white">
+            {initial}
+          </span>
+          {!compact && (
+            <span className="max-w-28 truncate">
+              {displayName}
+            </span>
+          )}
+          <ChevronDown aria-hidden="true" className="size-3.5 text-meta" />
+        </DropdownMenuTrigger>
+
+        <DropdownMenuContent align="end" className="w-64">
+          <DropdownMenuLabel className="px-3 py-2">
+            <span className="block truncate text-sm font-semibold text-ink">
+              {displayName}
+            </span>
+            <span className="mt-0.5 block truncate text-xs font-normal text-meta">
+              {session.user.email}
+            </span>
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          {isAdmin === true && (
+            <DropdownMenuItem
+              className="px-3 py-2"
+              render={<Link href="/admin" />}
+            >
+              <ShieldCheck aria-hidden="true" className="size-4" />
+              Administration
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem
+            className="px-3 py-2 text-editorial-red focus:text-editorial-red"
+            disabled={isSigningOut}
+            onClick={handleSignOut}
+          >
+            <LogOut aria-hidden="true" className="size-4" />
+            {isSigningOut ? "Déconnexion…" : "Se déconnecter"}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {signOutError && (
+        <p
+          aria-live="polite"
+          className="absolute right-0 top-full z-50 mt-2 w-64 rounded-md border border-editorial-red/30 bg-white p-3 text-xs text-editorial-red shadow-lg"
+          role="alert"
+        >
+          {signOutError}
+        </p>
+      )}
+    </div>
+  );
+}
