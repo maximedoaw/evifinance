@@ -108,6 +108,7 @@ function ArticleCard({
               fill
               sizes={isFeature ? "(max-width: 768px) 100vw, 42vw" : "42vw"}
               src={image.src}
+              unoptimized
             />
           ) : (
             <ArticleArtwork feature={isFeature} visual={visual} />

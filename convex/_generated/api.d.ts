@@ -9,9 +9,15 @@
  */
 
 import type * as admin from "../admin.js";
+import type * as adminAccounts from "../adminAccounts.js";
+import type * as adminEditorial from "../adminEditorial.js";
 import type * as betterAuth_auth from "../betterAuth/auth.js";
 import type * as http from "../http.js";
 import type * as profiles from "../profiles.js";
+import type * as search from "../search.js";
+import type * as seedCategories from "../seedCategories.js";
+import type * as seedDemoContent from "../seedDemoContent.js";
+import type * as seedDemoImages from "../seedDemoImages.js";
 
 import type {
   ApiFromModules,
@@ -21,9 +27,15 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   admin: typeof admin;
+  adminAccounts: typeof adminAccounts;
+  adminEditorial: typeof adminEditorial;
   "betterAuth/auth": typeof betterAuth_auth;
   http: typeof http;
   profiles: typeof profiles;
+  search: typeof search;
+  seedCategories: typeof seedCategories;
+  seedDemoContent: typeof seedDemoContent;
+  seedDemoImages: typeof seedDemoImages;
 }>;
 
 /**

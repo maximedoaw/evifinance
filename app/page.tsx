@@ -2,7 +2,6 @@ import Link from "next/link";
 import {
   ArrowDown,
   ArrowUp,
-  ChevronRight,
   Clock3,
   Mail,
 } from "lucide-react";
@@ -11,25 +10,16 @@ import {
   ArticleArtwork,
   ArticleCard,
 } from "@/components/public/article-card";
+import { CategoryNavigation } from "@/components/public/category-navigation";
 import { Container } from "@/components/public/container";
+import { HomeCategorySections } from "@/components/public/home-category-sections";
 import { SectionTitle } from "@/components/public/section-title";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { slugify } from "@/lib/category-content";
-
-const categories = [
-  "À la une",
-  "Business et entreprises",
-  "Banques et finance",
-  "Politiques publiques",
-  "Nos classements",
-  "Mine et énergie",
-  "Conjoncture",
-  "Opinions",
-];
+import { DEFAULT_CATEGORIES, slugify } from "@/lib/categories";
 
 const heroLead = {
-  category: "Banques et finance",
+  category: "Banque / Bourses / Assurances",
   date: "Il y a 9 heures",
   excerpt:
     "Le juge a estimé que ce compte, utilisé pour financer les activités diplomatiques du Cameroun en France, bénéficiait de l’immunité d’exécution.",
@@ -42,7 +32,7 @@ const heroLead = {
 
 const heroBriefs = [
   {
-    category: "Business et entreprises",
+    category: "Business",
     date: "Il y a 13 heures",
     href: "/la-fortune-daliko-dangote-bondit-de-75-a-683-milliards-usd-apres-lintroduction-en-bourse-de-sa-raffinerie",
     isPremium: true,
@@ -60,196 +50,12 @@ const heroBriefs = [
     visual: "business" as const,
   },
   {
-    category: "Business et entreprises",
+    category: "Business",
     date: "Il y a 14 heures",
     href: "/canal-plus-afrique",
     title:
       "Canal+ ambitionne d’abonner un ménage africain sur deux à ses chaînes",
     visual: "finance" as const,
-  },
-];
-
-const homeSections = [
-  {
-    title: "Business et entreprises",
-    lead: {
-      category: "Business et entreprises",
-      date: "Il y a 13 heures",
-      excerpt:
-        "La progression de sa fortune s’accélère après l’introduction en Bourse de sa raffinerie, l’une des plus importantes du continent.",
-      href: "/la-fortune-daliko-dangote-bondit-de-75-a-683-milliards-usd-apres-lintroduction-en-bourse-de-sa-raffinerie",
-      isPremium: true,
-      title:
-        "La fortune d’Aliko Dangote bondit de 75 % à 68,3 milliards USD après l’introduction en Bourse de sa raffinerie",
-      visual: "business" as const,
-    },
-    articles: [
-      {
-        category: "Agro-industrie",
-        date: "Il y a 13 heures",
-        excerpt:
-          "L’opération, dont le financement bénéficie d’un prêt syndiqué de 46,7 milliards de FCFA...",
-        href: "/tiger-brands-chococam",
-        isPremium: true,
-        title:
-          "Cameroun : Tiger Brands sollicite Yaoundé et Pretoria pour débloquer la vente de Chococam",
-        visual: "business" as const,
-      },
-      {
-        category: "Business et entreprises",
-        date: "Il y a 14 heures",
-        excerpt:
-          "Le groupe veut accélérer sa croissance et renforcer sa présence auprès des familles africaines.",
-        href: "/canal-plus-afrique",
-        title:
-          "Canal+ ambitionne d’abonner un ménage africain sur deux à ses chaînes",
-        visual: "finance" as const,
-      },
-      {
-        category: "Mines et énergie",
-        date: "Il y a 1 jour",
-        excerpt:
-          "Le marché salue les perspectives de croissance du groupe minier français.",
-        href: "/eramet-actionnariat",
-        title:
-          "L’État français devient le premier actionnaire du groupe minier Eramet",
-        visual: "energy" as const,
-      },
-    ],
-  },
-  {
-    title: "Banques et finance",
-    lead: {
-      category: "Banques et finance",
-      date: "Il y a 9 heures",
-      excerpt:
-        "Le juge a estimé que ce compte, utilisé pour financer les activités diplomatiques du Cameroun en France, bénéficiait de l’immunité d’exécution.",
-      href: heroLead.href,
-      isPremium: true,
-      title:
-        "Affaire Garoubé : la justice française ordonne la levée de deux saisies sur un compte bancaire de l’État camerounais",
-      visual: "government" as const,
-    },
-    articles: [
-      {
-        category: "Mobile money",
-        date: "Il y a 14 heures",
-        excerpt:
-          "Cinq ans après son instauration, la taxe sur les transferts d’argent devrait disparaître.",
-        href: "/mobile-money-tchad",
-        title:
-          "Mobile Money : le Tchad veut supprimer la taxe de 0,2 % sur les transferts d’argent",
-        visual: "finance" as const,
-      },
-      {
-        category: "Bourse",
-        date: "Il y a 1 jour",
-        excerpt:
-          "Pour ses premiers pas à la Bourse des valeurs mobilières de l’Afrique centrale...",
-        href: "/renaprov-bvmac",
-        title:
-          "Cameroun : l’action Renaprov s’apprécie de 2,38 % lors de sa première cotation à la BVMAC",
-        visual: "business" as const,
-      },
-      {
-        category: "Microfinance",
-        date: "Il y a 1 jour",
-        excerpt:
-          "Manquements aux règles prudentielles, défaillances dans la gouvernance et...",
-        href: "/cobac-amende-banque",
-        title:
-          "La COBAC inflige une amende de 195 millions FCFA à une banque",
-        visual: "finance" as const,
-      },
-    ],
-  },
-  {
-    title: "Politiques publiques",
-    lead: {
-      category: "Politiques publiques",
-      date: "Il y a 9 heures",
-      excerpt:
-        "N’Djamena prévoit de porter de 50 à 100 FCFA la taxe spécifique par paquet de cigarettes. Une mesure qui pourrait renchérir les prix.",
-      href: "/taxation-cigarettes-tchad-2027",
-      isPremium: true,
-      title:
-        "Fiscalité : le Tchad va doubler la taxation par paquet de cigarettes en 2027",
-      visual: "government" as const,
-    },
-    articles: [
-      {
-        category: "Innovation",
-        date: "Il y a 14 heures",
-        excerpt:
-          "Serveurs, data centers, logiciels… le Tchad réduira dès 2027 le coût des...",
-        href: "/tchad-investisseurs-ia",
-        title:
-          "Le Tchad veut attirer les investisseurs dans l’IA à coups d’exonérations fiscales",
-        visual: "technology" as const,
-      },
-      {
-        category: "Télécommunications",
-        date: "Il y a 14 heures",
-        excerpt:
-          "À cela s’ajouterait une nouvelle taxe environnementale de 200 000 FCFA par...",
-        href: "/taxes-telecoms-cameroun",
-        title:
-          "Cameroun : l’État veut porter de 2 % à 5 % les droits d’accises des opérateurs télécoms",
-        visual: "energy" as const,
-      },
-      {
-        category: "Fiscalité",
-        date: "Il y a 1 jour",
-        excerpt:
-          "Les paiements importants en espèces seront bientôt soumis à une nouvelle taxe.",
-        href: "/taxe-paiements-especes",
-        title:
-          "Cameroun : les paiements en espèces à partir de 100 000 FCFA bientôt taxés",
-        visual: "finance" as const,
-      },
-    ],
-  },
-  {
-    title: "Nos classements",
-    lead: {
-      category: "Nos classements",
-      date: "Il y a 11 mois",
-      excerpt:
-        "Rentabilité, taille du bilan, crédits à l’économie, dépôts et maillage territorial : cinq indicateurs pour mesurer la performance des banques.",
-      href: "/classement-banques-camerounaises-2024",
-      title: "Classement 2024 des banques camerounaises",
-      visual: "ranking" as const,
-    },
-    articles: [
-      {
-        category: "Banques",
-        date: "Il y a 1 an",
-        excerpt:
-          "Notre classement repose sur une méthodologie quantitative attribuant une note à chaque établissement.",
-        href: "/classement-banques-camerounaises-2023",
-        title: "Classement 2023 des banques camerounaises",
-        visual: "finance" as const,
-      },
-      {
-        category: "Gestion d’actifs",
-        date: "Il y a 1 an",
-        excerpt:
-          "La rédaction d’EviFinance vous propose une édition hors-série consacrée à son secteur.",
-        href: "/classement-gestionnaires-actifs-cemac",
-        title:
-          "Classements 2024 des gestionnaires d’actifs en zone CEMAC",
-        visual: "ranking" as const,
-      },
-      {
-        category: "Entreprises",
-        date: "Il y a 2 ans",
-        excerpt:
-          "Les principaux acteurs économiques de la sous-région passés au crible.",
-        href: "/palmares-entreprises-cemac",
-        title: "Les grandes entreprises qui façonnent l’Afrique centrale",
-        visual: "business" as const,
-      },
-    ],
   },
 ];
 
@@ -269,7 +75,7 @@ const mostRead = [
 const footerColumns = [
   {
     title: "Accueil",
-    links: categories,
+    links: ["À la une", ...DEFAULT_CATEGORIES.map(({ name }) => name)],
   },
   {
     title: "Marché",
@@ -310,9 +116,7 @@ export default function Home() {
 
         <div className="grid gap-12 pb-16 lg:grid-cols-[minmax(0,3fr)_minmax(260px,1fr)] lg:gap-9">
           <div className="space-y-12">
-            {homeSections.map((section) => (
-              <HomeSection key={section.title} {...section} />
-            ))}
+            <HomeCategorySections />
           </div>
           <HomeSidebar />
         </div>
@@ -355,34 +159,6 @@ function Brand({ inverse = false }: { inverse?: boolean }) {
 function categoryHref(category: string) {
   if (category === "À la une") return "#top";
   return `/categories/${slugify(category)}`;
-}
-
-function CategoryNavigation() {
-  return (
-    <nav
-      aria-label="Rubriques"
-      className="border-b border-border bg-white"
-    >
-      <Container className="relative flex items-center gap-6 overflow-x-auto py-3 pr-9 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:gap-8">
-        {categories.map((category) => (
-          <Link
-            className={`shrink-0 whitespace-nowrap text-xs font-medium capitalize transition-colors hover:text-editorial-accent md:text-sm ${
-              category === "À la une"
-                ? "font-bold text-editorial-accent"
-                : "text-ink"
-            }`}
-            href={categoryHref(category)}
-            key={category}
-          >
-            {category}
-          </Link>
-        ))}
-        <span className="pointer-events-none absolute right-0 top-0 flex h-full w-9 items-center justify-end bg-gradient-to-l from-white via-white to-transparent pr-1 text-meta">
-          <ChevronRight className="h-5 w-5" />
-        </span>
-      </Container>
-    </nav>
-  );
 }
 
 function HeroSection() {
@@ -566,46 +342,6 @@ function RecentStories() {
             {story}
           </Link>
         ))}
-      </div>
-    </section>
-  );
-}
-
-type HomeArticle = {
-  category: string;
-  date: string;
-  excerpt?: string;
-  href: string;
-  isPremium?: boolean;
-  title: string;
-  visual: "business" | "finance" | "government" | "technology" | "energy" | "ranking";
-};
-
-function HomeSection({
-  articles,
-  lead,
-  title,
-}: {
-  articles: HomeArticle[];
-  lead: HomeArticle;
-  title: string;
-}) {
-  return (
-    <section aria-label={title} id={slugify(title)}>
-      <SectionTitle>{title}</SectionTitle>
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:gap-6">
-        <div className="lg:pr-5">
-          <ArticleCard {...lead} variant="feature" />
-        </div>
-        <div className="space-y-3 border-border lg:border-l lg:pl-5">
-          {articles.map((article) => (
-            <ArticleCard
-              {...article}
-              key={article.title}
-              variant="list"
-            />
-          ))}
-        </div>
       </div>
     </section>
   );

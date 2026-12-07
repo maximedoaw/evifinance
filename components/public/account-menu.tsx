@@ -15,11 +15,15 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from "@/components/ui/avatar";
 import { api } from "@/convex/_generated/api";
 import { authClient } from "@/lib/auth-client";
 
@@ -88,30 +92,39 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label="Ouvrir le menu du compte"
-          className={`flex h-9 items-center gap-2 rounded-full border border-border bg-white px-1.5 text-sm font-semibold text-ink shadow-sm transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
-            compact ? "w-9 justify-center px-0" : "rounded-md px-2.5"
+          className={`flex shrink-0 items-center border border-border bg-white text-sm font-semibold text-ink shadow-sm transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
+            compact
+              ? "size-10 min-w-10 justify-center rounded-full p-0"
+              : "h-9 gap-2 rounded-md px-2.5"
           }`}
         >
-          <span className="flex size-6 items-center justify-center rounded-full bg-brand text-[11px] font-bold text-white">
-            {initial}
-          </span>
+          <Avatar className="size-7 min-w-7 shrink-0 rounded-full">
+            {session.user.image && (
+              <AvatarImage alt="" src={session.user.image} />
+            )}
+            <AvatarFallback className="aspect-square bg-brand text-[11px] font-bold leading-none text-white">
+              {initial}
+            </AvatarFallback>
+          </Avatar>
           {!compact && (
             <span className="max-w-28 truncate">
               {displayName}
             </span>
           )}
-          <ChevronDown aria-hidden="true" className="size-3.5 text-meta" />
+          {!compact && (
+            <ChevronDown aria-hidden="true" className="size-3.5 text-meta" />
+          )}
         </DropdownMenuTrigger>
 
         <DropdownMenuContent align="end" className="w-64">
-          <DropdownMenuLabel className="px-3 py-2">
+          <div className="px-3 py-2">
             <span className="block truncate text-sm font-semibold text-ink">
               {displayName}
             </span>
             <span className="mt-0.5 block truncate text-xs font-normal text-meta">
               {session.user.email}
             </span>
-          </DropdownMenuLabel>
+          </div>
           <DropdownMenuSeparator />
           {isAdmin === true && (
             <DropdownMenuItem

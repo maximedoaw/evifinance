@@ -4,6 +4,7 @@ import { BreakingTicker } from "@/components/public/breaking-ticker";
 import { SiteHeader } from "@/components/public/site-header";
 import { ScrollProgress } from "@/components/public/scroll-progress";
 import { ConvexClientProvider } from "@/components/convex-client-provider";
+import { CopyProtection } from "@/components/copy-protection";
 import "./globals.css";
 
 const poppins = Poppins({
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <ConvexClientProvider>
+          <CopyProtection />
           <ScrollProgress />
           <BreakingTicker />
           <SiteHeader />

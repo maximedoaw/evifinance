@@ -43,9 +43,14 @@ const schema = defineSchema({
       v.literal("suspended"),
       v.literal("deleted"),
     ),
+    membershipTier: v.optional(
+      v.union(v.literal("free"), v.literal("premium")),
+    ),
     createdAt: v.number(),
     updatedAt: v.number(),
-  }).index("by_user", ["userId"]),
+  })
+    .index("by_user", ["userId"])
+    .searchIndex("search_name", { searchField: "name" }),
 
   roles: defineTable({
     key: v.string(),
@@ -53,7 +58,19 @@ const schema = defineSchema({
     description: v.optional(v.string()),
     permissions: v.array(v.string()),
     isSystem: v.boolean(),
-  }).index("by_key", ["key"]),
+  })
+    .index("by_key", ["key"])
+    .searchIndex("search_name", { searchField: "name" }),
+
+  profileRoles: defineTable({
+    profileId: v.id("profiles"),
+    roleId: v.id("roles"),
+    assignedBy: v.string(),
+    assignedAt: v.number(),
+  })
+    .index("by_profile", ["profileId"])
+    .index("by_role", ["roleId"])
+    .index("by_profile_and_role", ["profileId", "roleId"]),
 
   articles: defineTable({
     title: v.string(),
@@ -80,6 +97,11 @@ const schema = defineSchema({
     .index("by_slug", ["slug"])
     .index("by_status_publishedAt", ["status", "publishedAt"])
     .index("by_category", ["categoryId", "publishedAt"])
+    .index("by_category_status_publishedAt", [
+      "categoryId",
+      "status",
+      "publishedAt",
+    ])
     .index("by_author", ["authorId", "publishedAt"])
     .searchIndex("search_title", {
       searchField: "searchText",
@@ -98,13 +120,29 @@ const schema = defineSchema({
     status: publicationStatus,
   })
     .index("by_slug", ["slug"])
-    .index("by_parent_and_order", ["parentId", "order"]),
+    .index("by_parent_and_order", ["parentId", "order"])
+    .index("by_status_showInMenu_order", [
+      "status",
+      "showInMenu",
+      "order",
+    ])
+    .index("by_status_showOnHome_order", [
+      "status",
+      "showOnHome",
+      "order",
+    ])
+    .searchIndex("search_name", {
+      searchField: "name",
+      filterFields: ["status"],
+    }),
 
   tags: defineTable({
     name: v.string(),
     slug: v.string(),
     description: v.optional(v.string()),
-  }).index("by_slug", ["slug"]),
+  })
+    .index("by_slug", ["slug"])
+    .searchIndex("search_name", { searchField: "name" }),
 
   countries: defineTable({
     name: v.string(),
@@ -189,7 +227,8 @@ const schema = defineSchema({
     createdBy: v.string(),
   })
     .index("by_status_and_startsAt", ["status", "startsAt"])
-    .index("by_article", ["articleId"]),
+    .index("by_article", ["articleId"])
+    .searchIndex("search_title", { searchField: "title", filterFields: ["status"] }),
 
   pages: defineTable({
     title: v.string(),
@@ -202,7 +241,11 @@ const schema = defineSchema({
     updatedAt: v.number(),
   })
     .index("by_slug", ["slug"])
-    .index("by_status_and_publishedAt", ["status", "publishedAt"]),
+    .index("by_status_and_publishedAt", ["status", "publishedAt"])
+    .searchIndex("search_title", {
+      searchField: "title",
+      filterFields: ["status"],
+    }),
 
   settings: defineTable({
     key: v.string(),

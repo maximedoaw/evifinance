@@ -7,6 +7,21 @@ import { authClient } from "@/lib/auth-client";
 
 type AuthMode = "login" | "register";
 
+function getPostAuthRedirect() {
+  const redirectTo = new URLSearchParams(window.location.search).get("redirectTo");
+  if (!redirectTo) return "/";
+
+  try {
+    const destination = new URL(redirectTo, window.location.origin);
+    if (destination.origin === window.location.origin) {
+      return `${destination.pathname}${destination.search}${destination.hash}`;
+    }
+  } catch {
+    return "/";
+  }
+  return "/";
+}
+
 function GoogleMark() {
   return (
     <svg aria-hidden="true" className="size-5" viewBox="0 0 48 48">
@@ -54,18 +69,19 @@ function AuthPanel({ mode }: { mode: AuthMode }) {
 
       const email = String(formData.get("email"));
       const password = String(formData.get("password"));
+      const callbackURL = getPostAuthRedirect();
       const result = isRegister
         ? await authClient.signUp.email({
             name: String(formData.get("name")),
             email,
             password,
-            callbackURL: "/",
+            callbackURL,
           })
         : await authClient.signIn.email({
             email,
             password,
             rememberMe: formData.get("remember") === "on",
-            callbackURL: "/",
+            callbackURL,
           });
 
       if (result.error) {
@@ -76,7 +92,7 @@ function AuthPanel({ mode }: { mode: AuthMode }) {
         return;
       }
 
-      router.push("/");
+      router.push(callbackURL);
     } catch (error) {
       setMessage(
         error instanceof Error
@@ -93,9 +109,10 @@ function AuthPanel({ mode }: { mode: AuthMode }) {
     setPendingProvider("google");
 
     try {
+      const callbackURL = getPostAuthRedirect();
       const { error } = await authClient.signIn.social({
         provider: "google",
-        callbackURL: "/",
+        callbackURL,
       });
 
       if (error) {

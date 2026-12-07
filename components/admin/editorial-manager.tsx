@@ -1,0 +1,1299 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useEffect, useState, type FormEvent } from "react";
+import {
+  useMutation,
+  usePaginatedQuery,
+  useQuery,
+} from "convex/react";
+import {
+  Archive,
+  FileText,
+  LoaderCircle,
+  Megaphone,
+  Pencil,
+  Plus,
+  Search,
+  Tags,
+  Trash2,
+} from "lucide-react";
+import type { FunctionReturnType } from "convex/server";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { api } from "@/convex/_generated/api";
+import type { Doc, Id } from "@/convex/_generated/dataModel";
+import { slugify } from "@/lib/categories";
+import {
+  AdminListViewToggle,
+  useAdminListView,
+} from "@/components/admin/list-view-toggle";
+
+type EditorialResource =
+  | "articles"
+  | "categories"
+  | "tags"
+  | "pages"
+  | "breaking-news";
+type ArticleSummary = FunctionReturnType<
+  typeof api.adminEditorial.listArticles
+>["page"][number];
+type CategorySummary = FunctionReturnType<
+  typeof api.adminEditorial.listCategories
+>["page"][number];
+type TagSummary = FunctionReturnType<
+  typeof api.adminEditorial.listTags
+>["page"][number];
+type PageSummary = FunctionReturnType<
+  typeof api.adminEditorial.listPages
+>["page"][number];
+type BreakingNewsSummary = FunctionReturnType<
+  typeof api.adminEditorial.listBreakingNews
+>["page"][number];
+
+type FormItem = {
+  article?: Doc<"articles">;
+  category?: CategorySummary;
+  tag?: TagSummary;
+  page?: Doc<"pages">;
+  breakingNews?: BreakingNewsSummary;
+};
+
+const resourceInfo: Record<
+  EditorialResource,
+  { title: string; description: string; noun: string; icon: typeof FileText }
+> = {
+  articles: {
+    title: "Articles",
+    description: "Rédigez, classez et publiez les articles EviFinance.",
+    noun: "article",
+    icon: FileText,
+  },
+  categories: {
+    title: "Catégories",
+    description: "Organisez les articles et les rubriques du site.",
+    noun: "catégorie",
+    icon: FileText,
+  },
+  tags: {
+    title: "Tags",
+    description: "Gérez les mots-clés associés aux contenus éditoriaux.",
+    noun: "tag",
+    icon: Tags,
+  },
+  pages: {
+    title: "Pages",
+    description: "Gérez les pages institutionnelles et éditoriales.",
+    noun: "page",
+    icon: FileText,
+  },
+  "breaking-news": {
+    title: "Brèves",
+    description: "Programmez et archivez les actualités de la barre d’information.",
+    noun: "brève",
+    icon: Megaphone,
+  },
+};
+
+const editorialNavigation: { label: string; href: string }[] = [
+  { label: "Articles", href: "/admin/editorial/articles" },
+  { label: "Catégories", href: "/admin/editorial/categories" },
+  { label: "Tags", href: "/admin/editorial/tags" },
+  { label: "Pages", href: "/admin/editorial/pages" },
+  { label: "Brèves", href: "/admin/editorial/breaking-news" },
+];
+
+export function EditorialManager({
+  resource,
+}: {
+  resource: EditorialResource;
+}) {
+  const [viewMode, setViewMode] = useAdminListView();
+  const [searchTerm, setSearchTerm] = useState("");
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
+  const [isEditorOpen, setIsEditorOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const articlesPage = usePaginatedQuery(
+    api.adminEditorial.listArticles,
+    resource === "articles" ? { searchTerm: debouncedSearchTerm } : "skip",
+    { initialNumItems: 20 },
+  );
+  const categoriesPage = usePaginatedQuery(
+    api.adminEditorial.listCategories,
+    resource === "categories" ? { searchTerm: debouncedSearchTerm } : "skip",
+    { initialNumItems: 20 },
+  );
+  const tagsPage = usePaginatedQuery(
+    api.adminEditorial.listTags,
+    resource === "tags" ? { searchTerm: debouncedSearchTerm } : "skip",
+    { initialNumItems: 20 },
+  );
+  const pagesPage = usePaginatedQuery(
+    api.adminEditorial.listPages,
+    resource === "pages" ? { searchTerm: debouncedSearchTerm } : "skip",
+    { initialNumItems: 20 },
+  );
+  const breakingNewsPage = usePaginatedQuery(
+    api.adminEditorial.listBreakingNews,
+    resource === "breaking-news"
+      ? { searchTerm: debouncedSearchTerm }
+      : "skip",
+    { initialNumItems: 20 },
+  );
+  const categoryOptions = useQuery(api.adminEditorial.listCategoryOptions, {});
+  const selectedArticle = articlesPage.results.find(
+    (item) => item._id === editingId,
+  );
+  const selectedPage = pagesPage.results.find((item) => item._id === editingId);
+  const articleDetail = useQuery(
+    api.adminEditorial.getArticleForEdit,
+    resource === "articles" && selectedArticle
+      ? { articleId: selectedArticle._id }
+      : "skip",
+  );
+  const pageDetail = useQuery(
+    api.adminEditorial.getPageForEdit,
+    resource === "pages" && selectedPage ? { pageId: selectedPage._id } : "skip",
+  );
+  const articleImage = useQuery(
+    api.adminEditorial.getImageUrlForEdit,
+    resource === "articles" && articleDetail?.coverImageId
+      ? { mediaId: articleDetail.coverImageId }
+      : "skip",
+  );
+
+  const generateImageUploadUrl = useMutation(
+    api.adminEditorial.generateImageUploadUrl,
+  );
+  const registerUploadedImage = useMutation(
+    api.adminEditorial.registerUploadedImage,
+  );
+  const createArticle = useMutation(api.adminEditorial.createArticle);
+  const updateArticle = useMutation(api.adminEditorial.updateArticle);
+  const archiveArticle = useMutation(api.adminEditorial.archiveArticle);
+  const createCategory = useMutation(api.adminEditorial.createCategory);
+  const updateCategory = useMutation(api.adminEditorial.updateCategory);
+  const archiveCategory = useMutation(api.adminEditorial.archiveCategory);
+  const createTag = useMutation(api.adminEditorial.createTag);
+  const updateTag = useMutation(api.adminEditorial.updateTag);
+  const deleteTag = useMutation(api.adminEditorial.deleteTag);
+  const createPage = useMutation(api.adminEditorial.createPage);
+  const updatePage = useMutation(api.adminEditorial.updatePage);
+  const archivePage = useMutation(api.adminEditorial.archivePage);
+  const createBreakingNews = useMutation(
+    api.adminEditorial.createBreakingNews,
+  );
+  const updateBreakingNews = useMutation(
+    api.adminEditorial.updateBreakingNews,
+  );
+  const archiveBreakingNews = useMutation(
+    api.adminEditorial.archiveBreakingNews,
+  );
+
+  useEffect(() => {
+    const timeout = window.setTimeout(
+      () => setDebouncedSearchTerm(searchTerm.trim()),
+      250,
+    );
+    return () => window.clearTimeout(timeout);
+  }, [searchTerm]);
+
+  const info = resourceInfo[resource];
+  const rows = getRows(resource, {
+    articles: articlesPage.results,
+    categories: categoriesPage.results,
+    tags: tagsPage.results,
+    pages: pagesPage.results,
+    breakingNews: breakingNewsPage.results,
+  });
+  const categories =
+    categoryOptions?.filter((category) => category.status !== "archived") ?? [];
+  const currentPageStatus =
+    resource === "articles"
+      ? articlesPage.status
+      : resource === "categories"
+        ? categoriesPage.status
+        : resource === "tags"
+          ? tagsPage.status
+          : resource === "pages"
+            ? pagesPage.status
+            : breakingNewsPage.status;
+
+  function openCreateDialog() {
+    setEditingId(null);
+    setErrorMessage(null);
+    setIsEditorOpen(true);
+  }
+
+  function openEditDialog(id: string) {
+    setEditingId(id);
+    setErrorMessage(null);
+    setIsEditorOpen(true);
+  }
+
+  function closeEditor() {
+    setIsEditorOpen(false);
+    setEditingId(null);
+    setErrorMessage(null);
+  }
+
+  async function saveEditorialEntry(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErrorMessage(null);
+    setIsSaving(true);
+    const formData = new FormData(event.currentTarget);
+    const value = (name: string) => String(formData.get(name) ?? "");
+    const checked = (name: string) => formData.get(name) === "on";
+
+    try {
+      if (resource === "articles") {
+        const category = categories.find(
+          (item) => item._id === value("categoryId"),
+        );
+        if (!category) {
+          throw new Error("Choisissez une catégorie active.");
+        }
+        let coverImageId: Id<"media"> | null =
+          selectedArticle && articleDetail?.coverImageId
+            ? articleDetail.coverImageId
+            : null;
+        const selectedImage = formData.get("coverImage");
+        if (selectedImage instanceof File && selectedImage.size > 0) {
+          const allowedTypes = [
+            "image/avif",
+            "image/gif",
+            "image/jpeg",
+            "image/png",
+            "image/webp",
+          ];
+          if (!allowedTypes.includes(selectedImage.type)) {
+            throw new Error("Format refusé. Utilisez JPEG, PNG, WebP, GIF ou AVIF.");
+          }
+          if (selectedImage.size > 10 * 1024 * 1024) {
+            throw new Error("L’image ne doit pas dépasser 10 Mo.");
+          }
+
+          const uploadUrl = await generateImageUploadUrl({});
+          const uploadResponse = await fetch(uploadUrl, {
+            method: "POST",
+            headers: { "Content-Type": selectedImage.type },
+            body: selectedImage,
+          });
+          if (!uploadResponse.ok) {
+            throw new Error("Le téléversement de l’image a échoué.");
+          }
+
+          const uploadResult: unknown = await uploadResponse.json();
+          if (
+            typeof uploadResult !== "object" ||
+            uploadResult === null ||
+            !("storageId" in uploadResult) ||
+            typeof uploadResult.storageId !== "string"
+          ) {
+            throw new Error("Convex n’a pas retourné l’identifiant de l’image.");
+          }
+          coverImageId = await registerUploadedImage({
+            storageId: uploadResult.storageId as Id<"_storage">,
+            fileName: selectedImage.name,
+            alt: value("coverAlt"),
+          });
+        }
+
+        const articleData = {
+          title: value("title"),
+          excerpt: value("excerpt"),
+          content: value("content"),
+          coverImageId,
+          coverCaption: value("coverCaption"),
+          categoryId: category._id,
+          status: value("status") as
+            | "draft"
+            | "review"
+            | "scheduled"
+            | "published"
+            | "archived",
+          isPremium: checked("isPremium"),
+          isFeatured: checked("isFeatured"),
+          isPinned: checked("isPinned"),
+          readingTime: Number(value("readingTime")),
+        };
+        if (selectedArticle) {
+          await updateArticle({
+            articleId: selectedArticle._id,
+            ...articleData,
+          });
+        } else {
+          await createArticle(articleData);
+        }
+      } else if (resource === "categories") {
+        const categoryData = {
+          name: value("name"),
+          description: value("description"),
+          order: Number(value("order")),
+          showInMenu: checked("showInMenu"),
+          showOnHome: checked("showOnHome"),
+          status: value("status") as "draft" | "published" | "archived",
+        };
+        const selected = categoriesPage.results.find(
+          (item) => item._id === editingId,
+        );
+        if (selected) {
+          await updateCategory({ categoryId: selected._id, ...categoryData });
+        } else {
+          await createCategory(categoryData);
+        }
+      } else if (resource === "tags") {
+        const tagData = {
+          name: value("name"),
+          slug: value("slug"),
+          description: value("description"),
+        };
+        const selected = tagsPage.results.find((item) => item._id === editingId);
+        if (selected) {
+          await updateTag({ tagId: selected._id, ...tagData });
+        } else {
+          await createTag(tagData);
+        }
+      } else if (resource === "pages") {
+        const pageData = {
+          title: value("title"),
+          slug: value("slug"),
+          content: value("content"),
+          status: value("status") as "draft" | "published" | "archived",
+        };
+        if (selectedPage) {
+          await updatePage({ pageId: selectedPage._id, ...pageData });
+        } else {
+          await createPage(pageData);
+        }
+      } else {
+        const startsAt = new Date(value("startsAt")).getTime();
+        const endsAtValue = value("endsAt");
+        const newsData = {
+          title: value("title"),
+          url: value("url"),
+          startsAt,
+          endsAt: endsAtValue ? new Date(endsAtValue).getTime() : null,
+          status: value("status") as
+            | "scheduled"
+            | "active"
+            | "archived",
+        };
+        const selected = breakingNewsPage.results.find(
+          (item) => item._id === editingId,
+        );
+        if (selected) {
+          await updateBreakingNews({ newsId: selected._id, ...newsData });
+        } else {
+          await createBreakingNews(newsData);
+        }
+      }
+
+      closeEditor();
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : `Impossible d’enregistrer cette ${info.noun}.`,
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function archiveEntry(id: string) {
+    if (
+      !window.confirm(
+        `Archiver cette ${info.noun} ? Elle sera conservée dans la base.`,
+      )
+    ) {
+      return;
+    }
+
+    setErrorMessage(null);
+    try {
+      if (resource === "articles") {
+        const selected = articlesPage.results.find((item) => item._id === id);
+        if (selected) await archiveArticle({ articleId: selected._id });
+      } else if (resource === "categories") {
+        const selected = categoriesPage.results.find((item) => item._id === id);
+        if (selected) await archiveCategory({ categoryId: selected._id });
+      } else if (resource === "tags") {
+        const selected = tagsPage.results.find((item) => item._id === id);
+        if (selected) await deleteTag({ tagId: selected._id });
+      } else if (resource === "pages") {
+        const selected = pagesPage.results.find((item) => item._id === id);
+        if (selected) await archivePage({ pageId: selected._id });
+      } else {
+        const selected = breakingNewsPage.results.find(
+          (item) => item._id === id,
+        );
+        if (selected) await archiveBreakingNews({ newsId: selected._id });
+      }
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : `Impossible d’archiver cette ${info.noun}.`,
+      );
+    }
+  }
+
+  const formItem: FormItem = {
+    article: articleDetail ?? undefined,
+    category: categoriesPage.results.find((item) => item._id === editingId),
+    tag: tagsPage.results.find((item) => item._id === editingId),
+    page: pageDetail ?? undefined,
+    breakingNews: breakingNewsPage.results.find(
+      (item) => item._id === editingId,
+    ),
+  };
+  const isEditingDetailLoading =
+    Boolean(editingId) &&
+    ((resource === "articles" && articleDetail === undefined) ||
+      (resource === "pages" && pageDetail === undefined));
+
+  function loadMore() {
+    if (resource === "articles") articlesPage.loadMore(20);
+    if (resource === "categories") categoriesPage.loadMore(20);
+    if (resource === "tags") tagsPage.loadMore(20);
+    if (resource === "pages") pagesPage.loadMore(20);
+    if (resource === "breaking-news") breakingNewsPage.loadMore(20);
+  }
+
+  return (
+    <section aria-labelledby="editorial-title">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.15em] text-editorial-accent">
+            EviFinance · Administration
+          </p>
+          <h1
+            className="mt-1 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl"
+            id="editorial-title"
+          >
+            {info.title}
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-meta">
+            {info.description}
+          </p>
+        </div>
+        <Badge className="gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-emerald-800">
+          <span className="size-2 rounded-full bg-emerald-500" />
+          Temps réel
+        </Badge>
+      </div>
+
+      <nav
+        aria-label="Pages éditoriales"
+        className="mt-6 flex gap-1 overflow-x-auto border-b border-border"
+      >
+        {editorialNavigation.map((item) => {
+          const active = item.href.endsWith(
+            resource === "breaking-news" ? "/breaking-news" : `/${resource}`,
+          );
+          return (
+            <Link
+              aria-current={active ? "page" : undefined}
+              className={`shrink-0 border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors ${
+                active
+                  ? "border-editorial-accent text-editorial-accent"
+                  : "border-transparent text-meta hover:text-ink"
+              }`}
+              href={item.href}
+              key={item.href}
+            >
+              {item.label}
+            </Link>
+          );
+        })}
+      </nav>
+
+      <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <label className="relative min-w-0 flex-1">
+          <span className="sr-only">Rechercher {info.title.toLowerCase()}</span>
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-meta"
+          />
+          <Input
+            className="h-11 bg-white pl-10"
+            maxLength={100}
+            onChange={(event) => setSearchTerm(event.target.value)}
+            placeholder={`Rechercher ${info.title.toLowerCase()}…`}
+            type="search"
+            value={searchTerm}
+          />
+        </label>
+        <Button
+          className="h-11 shrink-0 gap-2 bg-brand px-4 text-white hover:bg-brand/90"
+          onClick={openCreateDialog}
+          type="button"
+        >
+          <Plus aria-hidden="true" className="size-4" />
+          Créer {info.noun}
+        </Button>
+        <AdminListViewToggle onChange={setViewMode} view={viewMode} />
+      </div>
+
+      <p className="mt-3 text-xs text-meta" aria-live="polite">
+        {rows.length} élément{rows.length === 1 ? "" : "s"} chargé
+        {rows.length === 1 ? "" : "s"}
+        {debouncedSearchTerm ? ` pour « ${debouncedSearchTerm} »` : ""}
+      </p>
+
+      {errorMessage && (
+        <p
+          className="mt-3 rounded-lg border border-editorial-red/25 bg-editorial-red/5 px-4 py-3 text-sm text-editorial-red"
+          role="alert"
+        >
+          {errorMessage}
+        </p>
+      )}
+
+      {currentPageStatus === "LoadingFirstPage" ? (
+        <div className="flex min-h-52 items-center justify-center gap-2 text-sm text-meta">
+          <LoaderCircle aria-hidden="true" className="size-5 animate-spin" />
+          Chargement des contenus…
+        </div>
+      ) : rows.length === 0 ? (
+        <div className="mt-5 rounded-xl border border-dashed border-border bg-secondary/60 px-5 py-12 text-center">
+          <p className="font-semibold text-ink">
+            {debouncedSearchTerm
+              ? "Aucun contenu correspondant"
+              : `Aucun${resource === "articles" ? "" : "e"} ${info.noun} pour le moment`}
+          </p>
+          <p className="mt-1 text-sm text-meta">
+            {debouncedSearchTerm
+              ? "Essayez une autre recherche."
+              : `Créez votre premier${resource === "articles" ? "" : "e"} ${info.noun} pour commencer.`}
+          </p>
+        </div>
+      ) : (
+        viewMode === "table" ? (
+          <div className="mt-4 overflow-x-auto rounded-xl border border-border bg-white">
+            <table
+              aria-label={info.title}
+              className="w-full min-w-[760px] text-left text-sm"
+            >
+              <thead className="bg-secondary/70 text-xs uppercase tracking-wide text-meta">
+                <tr>
+                  <th className="px-4 py-3 font-semibold">Contenu</th>
+                  <th className="px-4 py-3 font-semibold">Identifiant</th>
+                  <th className="px-4 py-3 font-semibold">Statut</th>
+                  <th className="px-4 py-3 text-right font-semibold">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {rows.map((row) => (
+                  <tr className="align-middle" key={row.id}>
+                    <td className="max-w-[32rem] px-4 py-3">
+                      <p className="truncate font-semibold text-ink">
+                        {row.title}
+                      </p>
+                      <p className="mt-0.5 truncate text-xs text-meta">
+                        {row.subtitle}
+                      </p>
+                    </td>
+                    <td className="max-w-64 px-4 py-3 font-mono text-xs text-meta">
+                      <span className="block truncate">
+                        {row.slug ? `/${row.slug}` : "—"}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      {row.status ? (
+                        <StatusBadge status={row.status} />
+                      ) : (
+                        <span className="text-xs text-meta">—</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="inline-flex items-center gap-1">
+                        <Button
+                          aria-label={`Modifier ${row.title}`}
+                          className="size-8 text-brand"
+                          onClick={() => openEditDialog(row.id)}
+                          size="icon"
+                          type="button"
+                          variant="ghost"
+                        >
+                          <Pencil aria-hidden="true" className="size-4" />
+                        </Button>
+                        <Button
+                          aria-label={
+                            resource === "tags"
+                              ? `Supprimer ${row.title}`
+                              : `Archiver ${row.title}`
+                          }
+                          className="size-8 text-editorial-red"
+                          onClick={() => void archiveEntry(row.id)}
+                          size="icon"
+                          type="button"
+                          variant="ghost"
+                        >
+                          {resource === "tags" ? (
+                            <Trash2 aria-hidden="true" className="size-4" />
+                          ) : (
+                            <Archive aria-hidden="true" className="size-4" />
+                          )}
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <ul className="mt-4 grid gap-3 xl:grid-cols-2">
+            {rows.map((row) => (
+              <li
+                className="flex min-w-0 items-start justify-between gap-3 rounded-xl border border-border bg-white p-4 transition-shadow hover:shadow-sm"
+                key={row.id}
+              >
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="line-clamp-2 font-bold leading-5 text-ink">
+                      {row.title}
+                    </h2>
+                    {row.status && <StatusBadge status={row.status} />}
+                  </div>
+                  <p className="mt-1 line-clamp-2 text-xs leading-5 text-meta">
+                    {row.subtitle}
+                  </p>
+                  {row.slug && (
+                    <p className="mt-2 truncate font-mono text-[10px] text-meta">
+                      /{row.slug}
+                    </p>
+                  )}
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  <Button
+                    aria-label={`Modifier ${row.title}`}
+                    className="size-8 text-brand"
+                    onClick={() => openEditDialog(row.id)}
+                    size="icon"
+                    type="button"
+                    variant="ghost"
+                  >
+                    <Pencil aria-hidden="true" className="size-4" />
+                  </Button>
+                  <Button
+                    aria-label={
+                      resource === "tags"
+                        ? `Supprimer ${row.title}`
+                        : `Archiver ${row.title}`
+                    }
+                    className="size-8 text-editorial-red"
+                    onClick={() => void archiveEntry(row.id)}
+                    size="icon"
+                    type="button"
+                    variant="ghost"
+                  >
+                    {resource === "tags" ? (
+                      <Trash2 aria-hidden="true" className="size-4" />
+                    ) : (
+                      <Archive aria-hidden="true" className="size-4" />
+                    )}
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )
+      )}
+
+      {(currentPageStatus === "CanLoadMore" ||
+        currentPageStatus === "LoadingMore") && (
+        <div className="mt-5 flex justify-center">
+          <Button
+            className="gap-2 border-brand text-brand hover:bg-brand/5"
+            disabled={currentPageStatus === "LoadingMore"}
+            onClick={loadMore}
+            type="button"
+            variant="outline"
+          >
+            {currentPageStatus === "LoadingMore" && (
+              <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+            )}
+            {currentPageStatus === "LoadingMore"
+              ? "Chargement…"
+              : "Charger plus"}
+          </Button>
+        </div>
+      )}
+
+      <Dialog
+        open={isEditorOpen}
+        onOpenChange={(open) => {
+          setIsEditorOpen(open);
+          if (!open) {
+            setEditingId(null);
+            setErrorMessage(null);
+          }
+        }}
+      >
+        <DialogContent
+          className="max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-2xl overflow-y-auto rounded-2xl bg-white p-5 sm:max-w-2xl sm:p-7"
+          showCloseButton
+        >
+          <DialogTitle className="pr-10 text-xl font-extrabold text-ink">
+            {editingId ? `Modifier ${info.noun}` : `Créer ${info.noun}`}
+          </DialogTitle>
+          {isEditingDetailLoading ? (
+            <div className="flex min-h-40 items-center justify-center gap-2 text-sm text-meta">
+              <LoaderCircle aria-hidden="true" className="size-5 animate-spin" />
+              Chargement du contenu…
+            </div>
+          ) : (
+            <EditorialForm
+              articleImage={articleImage}
+              categories={categories}
+              errorMessage={errorMessage}
+              isEditing={Boolean(editingId)}
+              isSaving={isSaving}
+              item={formItem}
+              onCancel={closeEditor}
+              onSubmit={saveEditorialEntry}
+              resource={resource}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+    </section>
+  );
+}
+
+function getRows(
+  resource: EditorialResource,
+  data: {
+    articles: ArticleSummary[];
+    categories: CategorySummary[];
+    tags: TagSummary[];
+    pages: PageSummary[];
+    breakingNews: BreakingNewsSummary[];
+  },
+): { id: string; title: string; subtitle: string; status?: string; slug?: string }[] {
+  switch (resource) {
+    case "articles":
+      return data.articles.map((item) => ({
+        id: item._id,
+        title: item.title,
+        subtitle: `${item.categoryName} · ${item.readingTime} min de lecture`,
+        status: item.status,
+        slug: item.slug,
+      }));
+    case "categories":
+      return data.categories.map((item) => ({
+        id: item._id,
+        title: item.name,
+        subtitle: item.description ?? "Aucune description",
+        status: item.status,
+        slug: item.slug,
+      }));
+    case "tags":
+      return data.tags.map((item) => ({
+        id: item._id,
+        title: item.name,
+        subtitle: item.description ?? "Aucune description",
+        slug: item.slug,
+      }));
+    case "pages":
+      return data.pages.map((item) => ({
+        id: item._id,
+        title: item.title,
+        subtitle: "Page éditoriale",
+        status: item.status,
+        slug: item.slug,
+      }));
+    case "breaking-news":
+      return data.breakingNews.map((item) => ({
+        id: item._id,
+        title: item.title,
+        subtitle: `Début : ${formatDate(item.startsAt)}`,
+        status: item.status,
+        slug: item.url ?? undefined,
+      }));
+  }
+}
+
+function StatusBadge({ status }: { status: string }) {
+  const labels: Record<string, string> = {
+    draft: "Brouillon",
+    review: "En révision",
+    scheduled: "Programmé",
+    published: "Publié",
+    archived: "Archivé",
+    active: "Actif",
+  };
+  const isPublished = status === "published" || status === "active";
+  return (
+    <Badge
+      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+        isPublished
+          ? "bg-emerald-50 text-emerald-800"
+          : status === "archived"
+            ? "bg-secondary text-meta"
+            : "bg-gold/20 text-brand"
+      }`}
+    >
+      {labels[status] ?? status}
+    </Badge>
+  );
+}
+
+function EditorialForm({
+  articleImage,
+  resource,
+  item,
+  categories,
+  isEditing,
+  isSaving,
+  errorMessage,
+  onSubmit,
+  onCancel,
+}: {
+  articleImage: { url: string; alt: string } | null | undefined;
+  resource: EditorialResource;
+  item: FormItem;
+  categories: CategorySummary[];
+  isEditing: boolean;
+  isSaving: boolean;
+  errorMessage: string | null;
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  onCancel: () => void;
+}) {
+  const article = item.article;
+  const category = item.category;
+  const tag = item.tag;
+  const page = item.page;
+  const breakingNews = item.breakingNews;
+  const initialContent = article?.content ?? page?.content ?? "";
+  const [titleValue, setTitleValue] = useState(
+    article?.title ?? category?.name ?? "",
+  );
+
+  return (
+    <form className="mt-5 space-y-4" onSubmit={onSubmit}>
+      {resource === "articles" && (
+        <>
+          <Field
+            label="Titre"
+            name="title"
+            defaultValue={article?.title}
+            onValueChange={setTitleValue}
+            required
+          />
+          <SlugPreview title={titleValue} />
+          <Field
+            label="Résumé"
+            name="excerpt"
+            defaultValue={article?.excerpt}
+            required
+          />
+          <label className="block space-y-1.5">
+            <span className="text-sm font-semibold text-ink">Catégorie</span>
+            <select
+              className="h-10 w-full rounded-md border border-input bg-white px-3 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              defaultValue={article?.categoryId ?? ""}
+              name="categoryId"
+              required
+            >
+              <option disabled value="">
+                Choisir une catégorie
+              </option>
+              {categories.map((option) => (
+                <option key={option._id} value={option._id}>
+                  {option.name}
+                </option>
+              ))}
+            </select>
+            {categories.length === 0 && (
+              <span className="block text-xs text-editorial-red">
+                Créez d’abord une catégorie publiée.
+              </span>
+            )}
+          </label>
+          <SelectField
+            label="Statut"
+            name="status"
+            defaultValue={article?.status ?? "draft"}
+            options={[
+              ["draft", "Brouillon"],
+              ["review", "En révision"],
+              ["scheduled", "Programmé"],
+              ["published", "Publié"],
+              ["archived", "Archivé"],
+            ]}
+          />
+          <label className="block space-y-1.5">
+            <span className="text-sm font-semibold text-ink">Contenu</span>
+            <textarea
+              className="min-h-48 w-full rounded-md border border-input bg-white px-3 py-2 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              defaultValue={toEditorText(initialContent)}
+              name="content"
+            />
+          </label>
+          {articleImage?.url && (
+            <div className="space-y-1.5">
+              <span className="block text-sm font-semibold text-ink">
+                Image actuelle
+              </span>
+              <Image
+                alt={articleImage.alt}
+                className="aspect-video w-full rounded-lg border border-border object-cover"
+                height={360}
+                src={articleImage.url}
+                unoptimized
+                width={640}
+              />
+            </div>
+          )}
+          <label className="block space-y-1.5">
+            <span className="text-sm font-semibold text-ink">
+              Image de couverture
+            </span>
+            <input
+              accept="image/avif,image/gif,image/jpeg,image/png,image/webp"
+              className="block min-h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-sm text-ink file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-1 file:text-xs file:font-semibold file:text-brand"
+              name="coverImage"
+              type="file"
+            />
+            <span className="block text-xs text-meta">
+              JPEG, PNG, WebP, GIF ou AVIF · 10 Mo maximum.
+            </span>
+          </label>
+          <Field
+            label="Texte alternatif de l’image"
+            name="coverAlt"
+            defaultValue={articleImage?.alt ?? ""}
+          />
+          <Field
+            label="Légende de l’image"
+            name="coverCaption"
+            defaultValue={article?.coverCaption ?? ""}
+          />
+          <Field
+            label="Temps de lecture (minutes)"
+            name="readingTime"
+            type="number"
+            min="1"
+            defaultValue={article?.readingTime ?? 3}
+            required
+          />
+          <CheckboxField
+            label="Contenu premium"
+            name="isPremium"
+            defaultChecked={article?.isPremium}
+          />
+          <CheckboxField
+            label="Mettre en avant"
+            name="isFeatured"
+            defaultChecked={article?.isFeatured}
+          />
+          <CheckboxField
+            label="Épingler"
+            name="isPinned"
+            defaultChecked={article?.isPinned}
+          />
+        </>
+      )}
+
+      {resource === "categories" && (
+        <>
+          <Field
+            label="Nom"
+            name="name"
+            defaultValue={category?.name}
+            onValueChange={setTitleValue}
+            required
+          />
+          <SlugPreview title={titleValue} />
+          <Field
+            label="Description"
+            name="description"
+            defaultValue={category?.description ?? ""}
+          />
+          <Field
+            label="Ordre d’affichage"
+            name="order"
+            type="number"
+            defaultValue={category?.order ?? 0}
+          />
+          <SelectField
+            label="Statut"
+            name="status"
+            defaultValue={category?.status ?? "draft"}
+            options={[
+              ["draft", "Brouillon"],
+              ["published", "Publié"],
+              ["archived", "Archivé"],
+            ]}
+          />
+          <CheckboxField
+            label="Afficher dans le menu"
+            name="showInMenu"
+            defaultChecked={category?.showInMenu}
+          />
+          <CheckboxField
+            label="Afficher sur la page d’accueil"
+            name="showOnHome"
+            defaultChecked={category?.showOnHome}
+          />
+        </>
+      )}
+
+      {resource === "tags" && (
+        <>
+          <Field label="Nom" name="name" defaultValue={tag?.name} required />
+          <Field label="Slug" name="slug" defaultValue={tag?.slug} required />
+          <Field
+            label="Description"
+            name="description"
+            defaultValue={tag?.description ?? ""}
+          />
+        </>
+      )}
+
+      {resource === "pages" && (
+        <>
+          <Field label="Titre" name="title" defaultValue={page?.title} required />
+          <Field label="Slug" name="slug" defaultValue={page?.slug} required />
+          <SelectField
+            label="Statut"
+            name="status"
+            defaultValue={page?.status ?? "draft"}
+            options={[
+              ["draft", "Brouillon"],
+              ["published", "Publié"],
+              ["archived", "Archivé"],
+            ]}
+          />
+          <label className="block space-y-1.5">
+            <span className="text-sm font-semibold text-ink">Contenu</span>
+            <textarea
+              className="min-h-56 w-full rounded-md border border-input bg-white px-3 py-2 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              defaultValue={toEditorText(initialContent)}
+              name="content"
+            />
+          </label>
+        </>
+      )}
+
+      {resource === "breaking-news" && (
+        <>
+          <Field
+            label="Texte de la brève"
+            name="title"
+            defaultValue={breakingNews?.title}
+            required
+          />
+          <Field
+            label="Lien de destination (facultatif)"
+            name="url"
+            defaultValue={breakingNews?.url ?? ""}
+            type="url"
+          />
+          <Field
+            label="Date de début"
+            name="startsAt"
+            defaultValue={
+              breakingNews ? toDateTimeInput(breakingNews.startsAt) : ""
+            }
+            type="datetime-local"
+            required
+          />
+          <Field
+            label="Date de fin (facultatif)"
+            name="endsAt"
+            defaultValue={
+              breakingNews?.endsAt ? toDateTimeInput(breakingNews.endsAt) : ""
+            }
+            type="datetime-local"
+          />
+          <SelectField
+            label="Statut"
+            name="status"
+            defaultValue={breakingNews?.status ?? "scheduled"}
+            options={[
+              ["scheduled", "Programmé"],
+              ["active", "Actif"],
+              ["archived", "Archivé"],
+            ]}
+          />
+        </>
+      )}
+
+      {errorMessage && (
+        <p
+          className="rounded-md border border-editorial-red/25 bg-editorial-red/5 px-3 py-2 text-sm text-editorial-red"
+          role="alert"
+        >
+          {errorMessage}
+        </p>
+      )}
+      <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
+        <Button
+          className="h-10 px-4"
+          onClick={onCancel}
+          type="button"
+          variant="outline"
+        >
+          Annuler
+        </Button>
+        <Button
+          className="h-10 gap-2 bg-brand px-4 text-white hover:bg-brand/90"
+          disabled={
+            isSaving ||
+            (resource === "articles" &&
+              categories.length === 0 &&
+              !isEditing)
+          }
+          type="submit"
+        >
+          {isSaving && (
+            <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+          )}
+          {isSaving ? "Enregistrement…" : isEditing ? "Enregistrer" : "Créer"}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function Field({
+  label,
+  name,
+  defaultValue,
+  type = "text",
+  min,
+  required = false,
+  onValueChange,
+}: {
+  label: string;
+  name: string;
+  defaultValue?: string | number;
+  type?: string;
+  min?: string;
+  required?: boolean;
+  onValueChange?: (value: string) => void;
+}) {
+  return (
+    <label className="block space-y-1.5">
+      <span className="text-sm font-semibold text-ink">{label}</span>
+      <Input
+        className="h-10 bg-white"
+        defaultValue={defaultValue}
+        min={min}
+        name={name}
+        onChange={(event) => onValueChange?.(event.target.value)}
+        required={required}
+        type={type}
+      />
+    </label>
+  );
+}
+
+function SlugPreview({ title }: { title: string }) {
+  const slug = slugify(title);
+
+  return (
+    <label className="block space-y-1.5">
+      <span className="text-sm font-semibold text-ink">Slug généré</span>
+      <Input
+        aria-readonly="true"
+        className="h-10 bg-secondary text-meta"
+        readOnly
+        value={slug || "saisi à partir du titre"}
+      />
+    </label>
+  );
+}
+
+function SelectField({
+  label,
+  name,
+  defaultValue,
+  options,
+}: {
+  label: string;
+  name: string;
+  defaultValue: string;
+  options: [string, string][];
+}) {
+  return (
+    <label className="block space-y-1.5">
+      <span className="text-sm font-semibold text-ink">{label}</span>
+      <select
+        className="h-10 w-full rounded-md border border-input bg-white px-3 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-gold"
+        defaultValue={defaultValue}
+        name={name}
+      >
+        {options.map(([value, optionLabel]) => (
+          <option key={value} value={value}>
+            {optionLabel}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function CheckboxField({
+  label,
+  name,
+  defaultChecked,
+}: {
+  label: string;
+  name: string;
+  defaultChecked?: boolean;
+}) {
+  return (
+    <label className="flex items-center gap-2 text-sm font-medium text-ink">
+      <input
+        className="size-4 rounded border-input accent-brand"
+        defaultChecked={defaultChecked}
+        name={name}
+        type="checkbox"
+      />
+      {label}
+    </label>
+  );
+}
+
+function toEditorText(content: unknown) {
+  if (typeof content === "string") {
+    return content;
+  }
+  if (content === null || content === undefined) {
+    return "";
+  }
+  return JSON.stringify(content, null, 2);
+}
+
+function toDateTimeInput(timestamp: number) {
+  const date = new Date(timestamp);
+  const localDate = new Date(
+    date.getTime() - date.getTimezoneOffset() * 60_000,
+  );
+  return localDate.toISOString().slice(0, 16);
+}
+
+function formatDate(timestamp: number) {
+  return new Intl.DateTimeFormat("fr-FR", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(timestamp);
+}
+

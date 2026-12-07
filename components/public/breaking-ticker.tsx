@@ -4,7 +4,7 @@ import { Container } from "@/components/public/container";
 
 const tickerStories = [
   {
-    category: "Banques et finance",
+    category: "Banque / Bourses / Assurances",
     title:
       "Affaire Garoubé : la justice française ordonne la levée de deux saisies",
     href: "/affaire-garoube-justice-francaise",
@@ -15,12 +15,12 @@ const tickerStories = [
     href: "/taxation-cigarettes-tchad-2027",
   },
   {
-    category: "Mines et énergie",
+    category: "Mines et Énergies",
     title: "L’État français devient le premier actionnaire du groupe Eramet",
     href: "/eramet-actionnariat",
   },
   {
-    category: "Business et entreprises",
+    category: "Business",
     title: "La fortune d’Aliko Dangote bondit après l’introduction en Bourse",
     href: "/la-fortune-daliko-dangote-bondit-de-75-a-683-milliards-usd-apres-lintroduction-en-bourse-de-sa-raffinerie",
   },

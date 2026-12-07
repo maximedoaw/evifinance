@@ -1,15 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import {
-  ArrowUp,
-  ChevronRight,
-  Clock3,
-  Mail,
-  UserRound,
-} from "lucide-react";
+import { ArrowUp, Mail } from "lucide-react";
 
-import { ArticleArtwork } from "@/components/public/article-card";
+import { ArticleReader } from "@/components/public/article-reader";
 import { Container } from "@/components/public/container";
 import { SectionTitle } from "@/components/public/section-title";
 import { Button } from "@/components/ui/button";
@@ -24,10 +18,22 @@ const dangoteSlug =
 const articleDetails = {
   title:
     "La fortune d’Aliko Dangote bondit de 75 % à 68,3 milliards USD après l’introduction en Bourse de sa raffinerie",
-  category: "Business et entreprises",
+  category: "Business",
   excerpt:
     "L’introduction en Bourse de la raffinerie marque une nouvelle étape pour le groupe industriel nigérian et attire l’attention des marchés.",
 };
+
+export function generateStaticParams() {
+  return [
+    dangoteSlug,
+    "fortune-aliko-dangote",
+    "affaire-garoube-justice-francaise",
+    "tiger-brands-chococam",
+    "canal-plus-afrique",
+    "taxation-cigarettes-tchad-2027",
+    "eramet-actionnariat",
+  ].map((id) => ({ id }));
+}
 
 function formatSlugAsTitle(slug: string) {
   const words = slug
@@ -89,84 +95,10 @@ async function ArticleContent({ params }: ArticlePageProps) {
         <Container className="pt-8 sm:pt-12">
           <div className="grid gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(260px,0.9fr)] lg:gap-8">
             <article>
-              <nav
-                aria-label="Fil d’Ariane"
-                className="mb-6 flex flex-wrap items-center gap-2 text-xs text-meta"
-              >
-                <Link className="hover:text-editorial-accent" href="/">
-                  Accueil
-                </Link>
-                <ChevronRight className="h-3.5 w-3.5" />
-                <Link
-                  className="hover:text-editorial-accent"
-                  href="/categories/business-et-entreprises"
-                >
-                  {article.category}
-                </Link>
-                <ChevronRight className="h-3.5 w-3.5" />
-                <span className="line-clamp-1 text-ink">{article.title}</span>
-              </nav>
-
-              <p className="mb-4 inline-flex rounded-md bg-editorial-accent px-3 py-2 text-xs font-extrabold uppercase text-white">
-                {article.category}
-              </p>
-              <h1 className="text-3xl font-extrabold leading-tight tracking-[-0.035em] text-ink sm:text-4xl lg:text-[2.6rem]">
-                {article.title}
-              </h1>
-              <p className="mt-5 max-w-4xl text-base leading-relaxed text-foreground/80 sm:text-lg">
-                {article.excerpt}
-              </p>
-
-              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 text-xs text-meta">
-                <span className="inline-flex items-center gap-1.5">
-                  <Clock3 className="h-4 w-4" />
-                  Publié le 3 décembre 2026 à 10:30
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Clock3 className="h-4 w-4" />
-                  Temps de lecture : 3 min
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <UserRound className="h-4 w-4" />
-                  Par la rédaction EviFinance
-                </span>
-              </div>
-
-              <Button className="mt-6 h-10" type="button">
-                Installer l’application mobile EviFinance
-              </Button>
-
-              <figure className="mt-7">
-                <div className="relative aspect-[1.9] overflow-hidden rounded-xl">
-                  <ArticleArtwork feature={false} visual="business" />
-                </div>
-                <figcaption className="mt-2 text-xs leading-relaxed text-meta">
-                  Illustration de la dynamique économique et des investissements
-                  en Afrique centrale.
-                </figcaption>
-              </figure>
-
-              <div className="mt-8 space-y-5 text-[15px] leading-7 text-ink sm:text-base sm:leading-8">
-                <p>
-                  Les évolutions récentes du secteur illustrent l’ampleur des
-                  transformations à l’œuvre sur les marchés africains. Les
-                  investisseurs suivent avec attention les nouvelles capacités
-                  de production et leur effet sur les échanges régionaux.
-                </p>
-                <p>
-                  Au-delà des chiffres annoncés, cette actualité met en lumière
-                  les enjeux de financement, de logistique et d’accès aux
-                  infrastructures. Plusieurs acteurs économiques cherchent à
-                  renforcer les chaînes de valeur locales et à répondre à une
-                  demande en croissance.
-                </p>
-                <p>
-                  Les prochaines étapes dépendront notamment de la concrétisation
-                  des investissements et de l’évolution de l’environnement
-                  économique. EviFinance suivra ces développements et leurs
-                  répercussions pour les entreprises et les ménages.
-                </p>
-              </div>
+              <ArticleReader
+                fallback={article}
+                slug={id}
+              />
 
               <div className="mt-8 border-y border-border py-5">
                 <p className="text-sm font-bold text-ink">

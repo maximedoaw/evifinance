@@ -5,11 +5,12 @@ import {
   MapPin,
   Menu,
   Newspaper,
-  Search,
 } from "lucide-react";
 
 import { AccountMenu } from "@/components/public/account-menu";
+import { MobileCategoryLinks } from "@/components/public/category-navigation";
 import { Container } from "@/components/public/container";
+import { SearchDialog } from "@/components/public/search-dialog";
 import { Button } from "@/components/ui/button";
 
 function SiteHeader() {
@@ -25,6 +26,7 @@ function SiteHeader() {
             className="h-auto w-[145px] sm:w-[165px]"
             height={346}
             priority
+            sizes="(max-width: 640px) 145px, 165px"
             src="/logo.jpg"
             width={1080}
           />
@@ -74,34 +76,12 @@ function SiteHeader() {
               Je m’abonne
             </Button>
             <AccountMenu />
-            <details className="group relative">
-              <summary
-                aria-label="Rechercher"
-                className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-full text-editorial-accent hover:bg-muted"
-              >
-                <Search className="h-5 w-5" />
-              </summary>
-              <form
-                action="/search"
-                className="absolute right-0 top-full mt-2 flex w-[min(90vw,22rem)] gap-2 rounded-lg border border-border bg-white p-3 shadow-xl"
-                role="search"
-              >
-                <input
-                  aria-label="Rechercher un article"
-                  className="h-10 min-w-0 flex-1 rounded-md border border-input px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-cyan"
-                  name="q"
-                  placeholder="Rechercher un article…"
-                  type="search"
-                />
-                <Button aria-label="Lancer la recherche" className="h-10 w-10" size="icon">
-                  <Search />
-                </Button>
-              </form>
-            </details>
+            <SearchDialog />
           </div>
 
           <div className="flex items-center gap-2 xl:hidden">
             <AccountMenu compact />
+            <SearchDialog compact />
             <details className="group relative">
               <summary
                 aria-label="Ouvrir le menu"
@@ -120,11 +100,6 @@ function SiteHeader() {
                   Je m’abonne
                 </Link>
                 {[
-                  ["À la une", "/"],
-                  ["Business et entreprises", "/categories/business-et-entreprises"],
-                  ["Banques et finance", "/categories/banques-et-finance"],
-                  ["Politiques publiques", "/categories/politiques-publiques"],
-                  ["Nos classements", "/categories/nos-classements"],
                   ["Magazine", "/catalog/magazines"],
                   ["Gestion financière", "/finance-management"],
                   ["Pays", "/countries"],
@@ -137,18 +112,7 @@ function SiteHeader() {
                     {label}
                   </Link>
                 ))}
-                <form action="/search" className="mt-3 flex gap-2" role="search">
-                  <input
-                    aria-label="Rechercher"
-                    className="h-10 min-w-0 flex-1 rounded-md border border-input px-3 text-sm"
-                    name="q"
-                    placeholder="Rechercher…"
-                    type="search"
-                  />
-                  <Button aria-label="Lancer la recherche" className="h-10 w-10" size="icon">
-                    <Search />
-                  </Button>
-                </form>
+                <MobileCategoryLinks />
               </nav>
             </details>
           </div>

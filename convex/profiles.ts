@@ -25,6 +25,7 @@ export const ensureCurrentUser = mutation({
       userId: user._id,
       name: user.name,
       status: "active",
+      membershipTier: "free",
       createdAt: now,
       updatedAt: now,
     });
