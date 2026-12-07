@@ -25,12 +25,20 @@ export function CopyProtection() {
       }
     }
 
+    function preventSelection(event: Event) {
+      if (!isEditableTarget(event.target)) {
+        event.preventDefault();
+      }
+    }
+
     document.addEventListener("copy", preventCopy, true);
     document.addEventListener("contextmenu", preventContextMenu, true);
+    document.addEventListener("selectstart", preventSelection, true);
 
     return () => {
       document.removeEventListener("copy", preventCopy, true);
       document.removeEventListener("contextmenu", preventContextMenu, true);
+      document.removeEventListener("selectstart", preventSelection, true);
     };
   }, []);
 
