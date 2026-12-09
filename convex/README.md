@@ -91,14 +91,31 @@ directory. To learn more, launch the docs with `npx convex docs`.
 
 ## Authentication data and administration
 
-Better Auth stores authentication users, sessions, and provider accounts in its
-mounted `betterAuth` component. These records are separate from the application
-tables shown in `convex/schema.ts`. After authentication, the app creates a
-corresponding application profile in `profiles`; existing accounts are synced
-the next time they open the app.
+Clerk issues the user sessions and JWTs. The app passes those JWTs to Convex
+through `ConvexProviderWithClerk`; `convex/auth.config.ts` validates them using
+the deployment's `CLERK_JWT_ISSUER_DOMAIN`.
 
-The admin page is currently a protected dashboard shell. Its admin status is
-checked by `convex/admin.ts` against the server-side `ADMIN_EMAIL` setting and
-requires a verified email. Future admin data queries and mutations must perform
-the same server-side check; the client-side navigation is not an authorization
-boundary.
+The global `components/auth/profile-sync.tsx` component synchronizes the signed-in
+Clerk user with Convex after authentication is ready; this does not use a
+webhook. `profiles.ensureCurrentUser` is idempotent and creates or updates the
+profile and `authIdentities` mapping directly from the authenticated Clerk
+identity. Existing `authIdentities` mappings are preserved, but new users do not
+depend on a Better Auth lookup to create their profile.
+If Clerk is signed in but Convex cannot authenticate the session, enable the
+Clerk Convex integration or configure a JWT template named `convex` with the
+`convex` audience; the issuer must match `CLERK_JWT_ISSUER_DOMAIN`.
+
+The public `newsletter.subscribe` mutation normalizes and validates submitted
+email addresses, prevents duplicate active subscriptions, and reactivates an
+existing unsubscribed address when its owner subscribes again.
+
+The admin page is a protected dashboard shell. Its admin status is checked by
+Convex against the server-side `ADMIN_EMAIL` setting and requires a verified
+Clerk email. Every admin query and mutation must enforce the same server-side
+check; client-side navigation is not an authorization boundary.
+
+Configure `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` in the
+Next.js environment, and `CLERK_JWT_ISSUER_DOMAIN` in each Convex deployment.
+Enable email/password and Google sign-in in Clerk Dashboard. Existing Better
+Auth passwords and sessions are not migrated; users sign in or register with
+Clerk using their existing verified email to recover their application data.

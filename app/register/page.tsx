@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { AuthPanel } from "@/components/public/auth-panel";
 import { AuthShell } from "@/components/public/auth-shell";
@@ -10,7 +11,9 @@ export const metadata: Metadata = {
 export default function RegisterPage() {
   return (
     <AuthShell>
-      <AuthPanel mode="register" />
+      <Suspense fallback={<p role="status">Chargement…</p>}>
+        <AuthPanel mode="register" />
+      </Suspense>
     </AuthShell>
   );
 }

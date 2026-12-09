@@ -25,6 +25,7 @@ const seoFields = {
 const schema = defineSchema({
   profiles: defineTable({
     userId: v.string(),
+    email: v.optional(v.string()),
     name: v.string(),
     phone: v.optional(v.string()),
     avatarId: v.optional(v.id("media")),
@@ -51,6 +52,15 @@ const schema = defineSchema({
   })
     .index("by_user", ["userId"])
     .searchIndex("search_name", { searchField: "name" }),
+
+  authIdentities: defineTable({
+    clerkUserId: v.string(),
+    appUserId: v.string(),
+    email: v.string(),
+    createdAt: v.number(),
+  })
+    .index("by_clerkUserId", ["clerkUserId"])
+    .index("by_appUserId", ["appUserId"]),
 
   roles: defineTable({
     key: v.string(),

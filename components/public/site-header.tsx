@@ -3,13 +3,12 @@ import Link from "next/link";
 import {
   ChevronDown,
   MapPin,
-  Menu,
   Newspaper,
 } from "lucide-react";
 
 import { AccountMenu } from "@/components/public/account-menu";
-import { MobileCategoryLinks } from "@/components/public/category-navigation";
 import { Container } from "@/components/public/container";
+import { MobileNavigation } from "@/components/public/mobile-navigation";
 import { SearchDialog } from "@/components/public/search-dialog";
 import { Button } from "@/components/ui/button";
 
@@ -72,6 +71,7 @@ function SiteHeader() {
               className="h-9 rounded-md px-3 text-[11px] font-extrabold uppercase"
               nativeButton={false}
               render={<Link href="/offers" />}
+              variant="accent"
             >
               Je m’abonne
             </Button>
@@ -82,39 +82,7 @@ function SiteHeader() {
           <div className="flex items-center gap-2 xl:hidden">
             <AccountMenu compact />
             <SearchDialog compact />
-            <details className="group relative">
-              <summary
-                aria-label="Ouvrir le menu"
-                className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-full border border-border text-ink"
-              >
-                <Menu className="h-5 w-5" />
-              </summary>
-              <nav
-                aria-label="Navigation mobile"
-                className="absolute right-0 top-full mt-3 max-h-[calc(100dvh-5rem)] w-[min(88vw,24rem)] overflow-y-auto rounded-xl border border-border bg-white p-3 shadow-2xl"
-              >
-                <Link
-                  className="mb-2 block rounded-lg bg-editorial-accent px-4 py-3 text-sm font-bold uppercase text-white"
-                  href="/offers"
-                >
-                  Je m’abonne
-                </Link>
-                {[
-                  ["Magazine", "/catalog/magazines"],
-                  ["Gestion financière", "/finance-management"],
-                  ["Pays", "/countries"],
-                ].map(([label, href]) => (
-                  <Link
-                    className="block border-b border-border px-3 py-3 text-sm font-semibold text-ink last:border-0"
-                    href={href}
-                    key={label}
-                  >
-                    {label}
-                  </Link>
-                ))}
-                <MobileCategoryLinks />
-              </nav>
-            </details>
+            <MobileNavigation />
           </div>
 
         </div>

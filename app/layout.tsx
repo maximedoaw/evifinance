@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { ClerkProvider } from "@clerk/nextjs";
+import { frFR } from "@clerk/localizations";
 import { Geist_Mono, Poppins } from "next/font/google";
 import { BreakingTicker } from "@/components/public/breaking-ticker";
 import { SiteHeader } from "@/components/public/site-header";
@@ -34,13 +36,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${poppins.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <ConvexClientProvider>
-          <CopyProtection />
-          <ScrollProgress />
-          <BreakingTicker />
-          <SiteHeader />
-          {children}
-        </ConvexClientProvider>
+        <ClerkProvider localization={frFR}>
+          <ConvexClientProvider>
+            <CopyProtection />
+            <ScrollProgress />
+            <BreakingTicker />
+            <SiteHeader />
+            {children}
+          </ConvexClientProvider>
+        </ClerkProvider>
       </body>
     </html>
   );

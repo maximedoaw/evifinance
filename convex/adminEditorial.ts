@@ -1,4 +1,4 @@
-import { authComponent } from "./betterAuth/auth";
+import { getCurrentAppUser } from "./auth";
 import { env } from "./_generated/server";
 import {
   mutation,
@@ -85,12 +85,13 @@ const breakingNewsResult = v.object({
 
 const requireAdmin = async (ctx: QueryCtx | MutationCtx) => {
   const adminEmail = env.ADMIN_EMAIL.trim().toLowerCase();
-  const user = await authComponent.safeGetAuthUser(ctx);
+  const user = await getCurrentAppUser(ctx);
 
   if (
     !adminEmail ||
-    !user?.emailVerified ||
-    user.email.trim().toLowerCase() !== adminEmail
+    !user ||
+    user.identity.emailVerified !== true ||
+    user.identity.email?.trim().toLowerCase() !== adminEmail
   ) {
     throw new ConvexError("Forbidden");
   }
@@ -361,7 +362,7 @@ export const registerUploadedImage = mutation({
       contentType: storedFile.contentType,
       size: storedFile.size,
       alt,
-      uploadedBy: user._id,
+      uploadedBy: user.appUserId,
       createdAt: Date.now(),
     });
   },
@@ -430,7 +431,7 @@ export const createArticle = mutation({
       coverImageId: args.coverImageId ?? undefined,
       coverCaption: args.coverCaption.trim() || undefined,
       searchText: `${title} ${args.excerpt}`,
-      authorId: user._id,
+      authorId: user.appUserId,
       publishedAt: args.status === "published" ? now : undefined,
       scheduledAt: args.status === "scheduled" ? now : undefined,
       readingTime: Math.max(1, Math.round(args.readingTime)),
@@ -736,7 +737,7 @@ export const createPage = mutation({
       content: parseEditorContent(args.content),
       status: args.status,
       publishedAt: args.status === "published" ? now : undefined,
-      updatedBy: user._id,
+      updatedBy: user.appUserId,
       updatedAt: now,
     });
   },
@@ -776,7 +777,7 @@ export const updatePage = mutation({
       status: args.status,
       publishedAt:
         args.status === "published" ? page.publishedAt ?? Date.now() : undefined,
-      updatedBy: user._id,
+      updatedBy: user.appUserId,
       updatedAt: Date.now(),
     });
     return null;
@@ -822,7 +823,7 @@ export const createBreakingNews = mutation({
       startsAt: args.startsAt,
       endsAt: args.endsAt ?? undefined,
       status: args.status,
-      createdBy: user._id,
+      createdBy: user.appUserId,
     });
   },
 });

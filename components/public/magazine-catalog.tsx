@@ -22,11 +22,11 @@ const filters = [
 ] as const;
 
 const coverThemes = [
-  "from-[#28486a] via-[#4d7991] to-[#d2aa4f]",
-  "from-[#56403b] via-[#a36b4d] to-[#d7ba78]",
-  "from-[#16394a] via-[#286c76] to-[#a9c5a1]",
-  "from-[#493a62] via-[#786a98] to-[#d8b85a]",
-  "from-[#1e3e38] via-[#56826d] to-[#d4b77a]",
+  "from-[#0b1f3a] via-[#0369a1] to-[#fb923c]",
+  "from-[#0b1f3a] via-[#c2410c] to-[#fdba74]",
+  "from-[#0369a1] via-[#0b1f3a] to-[#7dd3fc]",
+  "from-[#0b1f3a] via-[#17324f] to-[#fb923c]",
+  "from-[#0b1f3a] via-[#0369a1] to-[#7dd3fc]",
 ];
 
 type MagazineFilter = (typeof filters)[number]["id"];
@@ -76,7 +76,7 @@ export function MagazineCatalog() {
 
         <aside
           aria-label="Information sur les numéros de démonstration"
-          className="mt-5 flex items-start gap-3 rounded-2xl border border-gold/35 bg-[#fbf8ee] p-4 text-sm leading-6 text-ink sm:p-5"
+          className="mt-5 flex items-start gap-3 rounded-2xl border border-gold/35 bg-secondary p-4 text-sm leading-6 text-ink sm:p-5"
         >
           <p>
             <strong>Maquettes fictives :</strong> ces dix numéros illustrent le

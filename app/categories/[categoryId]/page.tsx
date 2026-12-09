@@ -5,8 +5,8 @@ import { Mail } from "lucide-react";
 
 import { CategoryPageContent } from "@/components/public/category-page-content";
 import { Container } from "@/components/public/container";
+import { NewsletterForm } from "@/components/public/newsletter-form";
 import { SectionTitle } from "@/components/public/section-title";
-import { Button } from "@/components/ui/button";
 import { categorySlugs, DEFAULT_CATEGORIES } from "@/lib/categories";
 
 type CategoryPageProps = {
@@ -128,18 +128,9 @@ function CategorySidebar() {
           Recevez notre briefing économique quotidien directement dans votre
           boîte mail.
         </p>
-        <label className="sr-only" htmlFor="category-newsletter">
-          Votre adresse e-mail
-        </label>
-        <input
-          className="mt-4 h-11 w-full rounded-md border border-input px-3 text-sm outline-none placeholder:text-meta focus-visible:ring-2 focus-visible:ring-cyan"
-          id="category-newsletter"
-          placeholder="Votre e-mail"
-          type="email"
-        />
-        <Button className="mt-2 h-10 w-full font-bold" type="button">
-          S’inscrire
-        </Button>
+        <div className="mt-4">
+          <NewsletterForm id="category-newsletter" />
+        </div>
       </section>
     </aside>
   );

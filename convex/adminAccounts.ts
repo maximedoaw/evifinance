@@ -1,3 +1,4 @@
+import { getCurrentAppUser } from "./auth";
 import { authComponent } from "./betterAuth/auth";
 import { env } from "./_generated/server";
 import {
@@ -72,12 +73,13 @@ const subscriptionRow = v.object({
 
 const requireAdmin = async (ctx: QueryCtx | MutationCtx) => {
   const adminEmail = env.ADMIN_EMAIL.trim().toLowerCase();
-  const user = await authComponent.safeGetAuthUser(ctx);
+  const user = await getCurrentAppUser(ctx);
 
   if (
     !adminEmail ||
-    !user?.emailVerified ||
-    user.email.trim().toLowerCase() !== adminEmail
+    !user ||
+    user.identity.emailVerified !== true ||
+    user.identity.email?.trim().toLowerCase() !== adminEmail
   ) {
     throw new ConvexError("Forbidden");
   }
@@ -129,7 +131,7 @@ export const listProfiles = query({
         return {
           _id: profile._id,
           userId: profile.userId,
-          email: authUser?.email ?? null,
+          email: profile.email ?? authUser?.email ?? null,
           name: profile.name || authUser?.name || "Profil sans nom",
           status: profile.status,
           membershipTier: profile.membershipTier ?? "free",
@@ -201,16 +203,22 @@ export const listSubscriptions = query({
       .paginate(args.paginationOpts);
     const subscriptions = await Promise.all(
       page.page.map(async (subscription) => {
-        const [authUser, plan] = await Promise.all([
+        const [authUser, plan, profile] = await Promise.all([
           authComponent.getAnyUserById(ctx, subscription.userId),
           ctx.db.get(subscription.planId),
+          ctx.db
+            .query("profiles")
+            .withIndex("by_user", (q) =>
+              q.eq("userId", subscription.userId),
+            )
+            .unique(),
         ]);
 
         return {
           _id: subscription._id,
           userId: subscription.userId,
-          email: authUser?.email ?? null,
-          name: authUser?.name || "Compte introuvable",
+          email: profile?.email ?? authUser?.email ?? null,
+          name: profile?.name || authUser?.name || "Compte introuvable",
           planName: plan?.name ?? null,
           status: subscription.status,
           startsAt: subscription.startsAt,
@@ -270,7 +278,7 @@ export const updateProfileAccess = mutation({
         await ctx.db.insert("profileRoles", {
           profileId: profile._id,
           roleId,
-          assignedBy: admin._id,
+          assignedBy: admin.appUserId,
           assignedAt: Date.now(),
         });
       }

@@ -13,6 +13,7 @@ import {
 import { CategoryNavigation } from "@/components/public/category-navigation";
 import { Container } from "@/components/public/container";
 import { HomeCategorySections } from "@/components/public/home-category-sections";
+import { NewsletterForm } from "@/components/public/newsletter-form";
 import { SectionTitle } from "@/components/public/section-title";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -230,7 +231,7 @@ function MagazineShowcase() {
   return (
     <section
       aria-labelledby="magazine-title"
-      className="my-4 rounded-2xl bg-[#f7f8fa] px-5 py-8 sm:my-8 sm:px-9 sm:py-10 lg:px-14"
+      className="my-4 rounded-2xl bg-secondary px-5 py-8 sm:my-8 sm:px-9 sm:py-10 lg:px-14"
     >
       <div className="mx-auto grid max-w-5xl items-center gap-8 sm:grid-cols-[minmax(210px,0.7fr)_minmax(0,1.3fr)] sm:gap-12">
         <div className="relative mx-auto w-full max-w-[250px]">
@@ -297,7 +298,7 @@ function MagazineShowcase() {
 
 function MagazineCover() {
   return (
-    <div className="relative aspect-[0.72] overflow-hidden rounded-md bg-[linear-gradient(160deg,#d9e3ea_0%,#8fa2ad_42%,#263d52_68%,#9a721c_100%)] p-4 text-white shadow-xl ring-1 ring-black/10">
+    <div className="relative aspect-[0.72] overflow-hidden rounded-md bg-[linear-gradient(160deg,#7dd3fc_0%,#0369a1_42%,#0b1f3a_68%,#c2410c_100%)] p-4 text-white shadow-xl ring-1 ring-black/10">
       <div className="absolute inset-x-0 top-0 h-2 bg-editorial-accent" />
       <p className="relative text-[8px] font-semibold uppercase tracking-[0.24em]">
         Le magazine
@@ -305,7 +306,7 @@ function MagazineCover() {
       <p className="relative mt-2 text-3xl font-extrabold leading-none tracking-[-0.08em] sm:text-4xl">
         Evi<span className="text-gold">Finance</span>
       </p>
-      <div className="absolute bottom-16 right-5 h-[43%] w-[37%] rounded-t-[45%] bg-gradient-to-b from-[#20252b] via-[#25282b] to-[#17191f] shadow-2xl" />
+      <div className="absolute bottom-16 right-5 h-[43%] w-[37%] rounded-t-[45%] bg-gradient-to-b from-[#0b1f3a] via-[#17324f] to-[#0b1f3a] shadow-2xl" />
       <div className="absolute bottom-[18%] left-3 right-3 h-px bg-white/45" />
       <p className="absolute bottom-4 left-4 right-4 text-[clamp(1.05rem,3vw,1.75rem)] font-extrabold leading-[1.03] drop-shadow-md">
         L’Afrique
@@ -452,18 +453,9 @@ function NewsletterCard() {
         Recevez notre briefing économique quotidien directement dans votre boîte
         mail.
       </p>
-      <label className="sr-only" htmlFor="sidebar-newsletter">
-        Votre adresse e-mail
-      </label>
-      <input
-        className="mt-4 h-11 w-full rounded-md border border-input px-3 text-sm outline-none placeholder:text-meta focus-visible:ring-2 focus-visible:ring-cyan"
-        id="sidebar-newsletter"
-        placeholder="Votre e-mail"
-        type="email"
-      />
-      <Button className="mt-2 h-10 w-full font-bold" type="button">
-        S’inscrire
-      </Button>
+      <div className="mt-4">
+        <NewsletterForm id="sidebar-newsletter" />
+      </div>
       <p className="mt-3 text-[11px] leading-relaxed text-meta">
         Analyses exclusives · Décisions économiques · Afrique centrale
       </p>
@@ -515,20 +507,11 @@ function SiteFooter() {
             Recevez notre briefing économique et financier tous les jours avant
             10 heures.
           </div>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <label className="sr-only" htmlFor="footer-newsletter">
-              Votre adresse e-mail
-            </label>
-            <input
-              className="h-11 min-w-0 flex-1 rounded-md border border-input px-3 text-sm outline-none placeholder:text-meta focus-visible:ring-2 focus-visible:ring-cyan"
-              id="footer-newsletter"
-              placeholder="Votre e-mail"
-              type="email"
-            />
-            <Button className="h-11 px-5 font-bold" type="button">
-              S’inscrire à la newsletter
-            </Button>
-          </div>
+          <NewsletterForm
+            buttonLabel="S’inscrire à la newsletter"
+            id="footer-newsletter"
+            layout="inline"
+          />
         </div>
         <p className="mt-6 text-center text-xs text-white/60">
           © 2026 EviFinance. Tous droits réservés.

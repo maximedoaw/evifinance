@@ -36,7 +36,11 @@ export function CategoryNavigation() {
   );
 }
 
-export function MobileCategoryLinks() {
+export function MobileCategoryLinks({
+  onNavigate,
+}: {
+  onNavigate: () => void;
+}) {
   const categories = useQuery(api.search.listPublicCategories, {});
 
   return categories?.map((category) => (
@@ -44,6 +48,7 @@ export function MobileCategoryLinks() {
       className="block border-b border-border px-3 py-3 text-sm font-semibold text-ink last:border-0"
       href={`/categories/${category.slug}`}
       key={category._id}
+      onClick={onNavigate}
     >
       {category.name}
     </Link>

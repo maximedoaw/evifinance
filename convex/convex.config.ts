@@ -4,10 +4,8 @@ import { v } from "convex/values";
 
 const app = defineApp({
   env: {
-    SITE_URL: v.string(),
+    CLERK_JWT_ISSUER_DOMAIN: v.string(),
     ADMIN_EMAIL: v.string(),
-    GOOGLE_CLIENT_ID: v.optional(v.string()),
-    GOOGLE_CLIENT_SECRET: v.optional(v.string()),
   },
 });
 app.use(betterAuth);

@@ -5,8 +5,8 @@ import { ArrowUp, Mail } from "lucide-react";
 
 import { ArticleReader } from "@/components/public/article-reader";
 import { Container } from "@/components/public/container";
+import { NewsletterForm } from "@/components/public/newsletter-form";
 import { SectionTitle } from "@/components/public/section-title";
-import { Button } from "@/components/ui/button";
 
 type ArticlePageProps = {
   params: Promise<{ id: string }>;
@@ -116,7 +116,7 @@ async function ArticleContent({ params }: ArticlePageProps) {
                 {["Économie africaine", "Investissement", "Entreprises"].map(
                   (tag) => (
                     <Link
-                      className="rounded-md bg-[#f4ecd8] px-3 py-2 text-xs font-bold text-ink transition-colors hover:bg-[#eadbb4]"
+                      className="rounded-md bg-secondary px-3 py-2 text-xs font-bold text-ink transition-colors hover:bg-cyan/15"
                       href="/"
                       key={tag}
                     >
@@ -173,7 +173,7 @@ function ArticleSidebar() {
           Actuellement en kiosque
         </h2>
         <div className="mx-auto mt-3 w-[72%]">
-          <div className="relative aspect-[0.72] overflow-hidden rounded-md bg-[linear-gradient(160deg,#d9e3ea_0%,#8fa2ad_42%,#263d52_68%,#9a721c_100%)] p-4 text-white shadow-xl">
+          <div className="relative aspect-[0.72] overflow-hidden rounded-md bg-[linear-gradient(160deg,#7dd3fc_0%,#0369a1_42%,#0b1f3a_68%,#c2410c_100%)] p-4 text-white shadow-xl">
             <p className="text-[8px] font-semibold uppercase tracking-[0.24em]">
               Le magazine
             </p>
@@ -220,18 +220,9 @@ function ArticleSidebar() {
           Recevez notre briefing économique quotidien directement dans votre
           boîte mail.
         </p>
-        <label className="sr-only" htmlFor="article-newsletter">
-          Votre adresse e-mail
-        </label>
-        <input
-          className="mt-4 h-11 w-full rounded-md border border-input px-3 text-sm outline-none placeholder:text-meta focus-visible:ring-2 focus-visible:ring-cyan"
-          id="article-newsletter"
-          placeholder="Votre e-mail"
-          type="email"
-        />
-        <Button className="mt-2 h-10 w-full font-bold" type="button">
-          S’inscrire
-        </Button>
+        <div className="mt-4">
+          <NewsletterForm id="article-newsletter" />
+        </div>
       </section>
     </aside>
   );

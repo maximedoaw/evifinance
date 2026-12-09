@@ -3,6 +3,7 @@
 import { useEffect, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useUser } from "@clerk/nextjs";
 import {
   ArrowLeft,
   BookOpen,
@@ -16,7 +17,6 @@ import { useQuery } from "convex/react";
 
 import { Container } from "@/components/public/container";
 import { api } from "@/convex/_generated/api";
-import { authClient } from "@/lib/auth-client";
 
 const editorialLinks = [
   { label: "Articles", href: "/admin/editorial/articles", icon: FileText },
@@ -36,15 +36,15 @@ const futureModules = [
 export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { data: session, isPending } = authClient.useSession();
+  const { isLoaded, user } = useUser();
   const isAdmin = useQuery(
     api.admin.isCurrentUserAdmin,
-    !isPending && session?.user ? {} : "skip",
+    isLoaded && user ? {} : "skip",
   );
-  const sessionUserId = session?.user.id;
+  const sessionUserId = user?.id;
 
   useEffect(() => {
-    if (isPending) {
+    if (!isLoaded) {
       return;
     }
 
@@ -53,9 +53,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
     } else if (isAdmin === false) {
       router.replace("/");
     }
-  }, [isAdmin, isPending, router, sessionUserId]);
+  }, [isAdmin, isLoaded, router, sessionUserId]);
 
-  if (isPending || isAdmin === undefined || !isAdmin || !session?.user) {
+  if (!isLoaded || isAdmin === undefined || !isAdmin || !user) {
     return (
       <main className="flex min-h-[55vh] items-center justify-center bg-secondary px-5">
         <p className="text-sm font-medium text-meta" role="status">
@@ -78,7 +78,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               Centre de gestion
             </Link>
             <p className="mt-1 truncate text-xs text-white/65">
-              {session.user.email}
+              {user.primaryEmailAddress?.emailAddress}
             </p>
           </div>
           <nav aria-label="Navigation du back-office" className="mt-4">

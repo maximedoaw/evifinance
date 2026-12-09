@@ -1,10 +1,9 @@
 # Spécifications techniques : EviFinance
 
-Stack : **Next.js (App Router) · TypeScript · Tailwind CSS · Convex · Better Auth**
+Stack : **Next.js (App Router) · TypeScript · Tailwind CSS · Convex · Clerk**
 Durée : 10 jours ouvrés · Budget socle : 200 000 FCFA HT
 
-> **Changement par rapport au PDF :** l'authentification et les rôles passent de *Convex Auth* à **Better Auth** (via le composant communautaire `@convex-dev/better-auth`). Mettre à jour les sections 5, 8 et 9 du cahier des charges.
-> Les API de Better Auth et du composant Convex évoluent vite : vérifier la doc officielle avant chaque étape qui les touche.
+> **Changement d'authentification :** Clerk gère les sessions (e-mail + mot de passe et Google) et fournit les JWT validés par Convex. Une passerelle rattache les comptes Better Auth historiques aux profils et abonnements lorsqu'un e-mail vérifié correspond.
 
 ---
 
@@ -12,9 +11,9 @@ Durée : 10 jours ouvrés · Budget socle : 200 000 FCFA HT
 
 | Sujet | Décision |
 |---|---|
-| Identité et sessions | Better Auth (e-mail + mot de passe, lien magique), données stockées dans le composant Convex |
-| Rôles | Clé de rôle sur l'utilisateur Better Auth (`user.role`), **permissions détaillées dans la table Convex `roles`** (source de vérité unique, rôles personnalisables depuis le back-office) |
-| Contrôle d'accès | Vérifié **dans chaque query/mutation/action Convex** via `requirePermission()`. Le middleware Next.js et l'UI ne servent qu'à l'ergonomie |
+| Identité et sessions | Clerk (e-mail + mot de passe, Google); Convex valide les JWT et conserve les profils et droits applicatifs |
+| Rôles | **Permissions détaillées dans les tables Convex `profiles`, `profileRoles` et `roles`** (source de vérité applicative) |
+| Contrôle d'accès | Vérifié **dans chaque query/mutation/action Convex**. Le proxy Next.js et l'UI ne remplacent jamais l'autorisation côté Convex |
 | Contenu premium | Texte complet renvoyé par Convex uniquement si abonnement actif |
 | Paiement | pawaPay (deposit), appelé uniquement depuis des actions Convex, rappel via HTTP action |
 | Éditeur | Tiptap, contenu stocké en JSON |
@@ -105,16 +104,16 @@ Captures de la page d'accueil de la référence (dossier `ref/`). La capture 7 e
 │  │  └─ legal/terms  privacy  cookies
 │  ├─ (auth)/login  register  forgot-password
 │  ├─ admin/                             # back-office protégé
-│  └─ api/auth/[...all]/route.ts
 ├─ components/  (ui/, public/, admin/)
 ├─ convex/
-│  ├─ convex.config.ts  auth.ts  auth.config.ts  http.ts  schema.ts
+│  ├─ convex.config.ts  auth.ts  auth.config.ts  schema.ts
+│  ├─ betterAuth/auth.ts                # compatibilité de migration seulement
 │  ├─ lib/permissions.ts
 │  ├─ articles.ts categories.ts folders.ts magazines.ts media.ts home.ts
 │  ├─ subscriptions.ts payments.ts pawapay.ts crons.ts contact.ts
 │  └─ ...
-├─ lib/  (auth-client.ts, auth-server.ts, permissions.ts)
-└─ middleware.ts
+├─ lib/  (permissions.ts)
+└─ proxy.ts                             # Clerk / Next.js 16
 ```
 
 > Pagination des listes : numérotée « 1 / N » avec `?page=N` (pas de « charger plus »), comme la référence.
@@ -125,11 +124,11 @@ Captures de la page d'accueil de la référence (dossier `ref/`). La capture 7 e
 
 - [ ] `npx create-next-app@latest` (TypeScript, Tailwind, App Router, ESLint, alias `@/*`)
 - [ ] `npm i convex` puis `npx convex dev` (création du projet Convex)
-- [ ] Installer : `better-auth @convex-dev/better-auth zod date-fns lucide-react`
+- [ ] Installer : `@clerk/nextjs @clerk/localizations convex zod date-fns lucide-react`
 - [ ] Installer shadcn/ui : `npx shadcn@latest init`
 - [ ] Activer `"strict": true` dans `tsconfig.json`, configurer ESLint + Prettier
 - [ ] Créer le dépôt Git privé, deux environnements Convex (dev / prod), projet Vercel relié
-- [ ] Fichier `.env.example` : `NEXT_PUBLIC_CONVEX_URL`, `NEXT_PUBLIC_SITE_URL`, `BETTER_AUTH_SECRET`, `SITE_URL`, `RESEND_API_KEY`, `PAWAPAY_API_TOKEN`, `PAWAPAY_BASE_URL`
+- [ ] Fichier `.env.example` : `NEXT_PUBLIC_CONVEX_URL`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `CLERK_JWT_ISSUER_DOMAIN`, `ADMIN_EMAIL`, `RESEND_API_KEY`, `PAWAPAY_API_TOKEN`, `PAWAPAY_BASE_URL`
 
 **Terminé quand :** `npm run dev` + `npx convex dev` tournent et une page d'accueil vide s'affiche.
 
@@ -150,9 +149,10 @@ Captures de la page d'accueil de la référence (dossier `ref/`). La capture 7 e
 
 ## Étape 3 : Schéma Convex (J2)
 
-Créer `convex/schema.ts`. Les tables utilisateur / session / compte sont gérées par le composant Better Auth ; on ne les redéfinit pas.
+Créer `convex/schema.ts`. Clerk gère les identifiants et sessions; Convex conserve les profils applicatifs et la table `authIdentities` reliant les identifiants Clerk aux anciens identifiants Better Auth.
 
-- [ ] `profiles` (lié à l'id utilisateur Better Auth) : `userId`, `name`, `phone`, `avatarId`, `bio`, `socials`, `status`
+- [ ] `profiles` (lié à l'identifiant applicatif) : `userId`, `email`, `name`, `phone`, `avatarId`, `bio`, `socials`, `status`
+- [ ] `authIdentities` : `clerkUserId`, `appUserId`, `email`, `createdAt`; rattachement des données historiques après vérification de l'e-mail par Clerk
 - [ ] `roles` : `key`, `name`, `description`, `permissions: string[]`, `isSystem`
 - [ ] `articles` : titre, slug, chapô, contenu JSON, `coverImageId`, légende, `categoryId`, `categoryIds[]`, `tagIds[]`, `folderIds[]`, `countryIds[]`, `authorId`, `status` (draft | review | scheduled | published | archived), `isPremium`, `isFeatured`, `isPinned`, `publishedAt`, `scheduledAt`, `readingTime`, `views`, `seo`
 - [ ] `categories` (+ `parentId`, `order`, `color`, `showInMenu`, `showOnHome`), `tags`, `countries`
@@ -172,22 +172,17 @@ Créer `convex/schema.ts`. Les tables utilisateur / session / compte sont géré
 
 ---
 
-## Étape 4 : Better Auth + Convex (J2)
+## Étape 4 : Clerk + Convex (J2)
 
-- [ ] `convex/convex.config.ts` : enregistrer le composant Better Auth (`app.use(betterAuth)`)
-- [ ] `convex/auth.config.ts` : fournisseur d'authentification du composant
-- [ ] `convex/auth.ts` : créer l'instance Better Auth
-  - `emailAndPassword` activé (vérification d'e-mail recommandée)
-  - plugin **magic link** (envoi via Resend)
-  - plugin **admin** (champ `role`, ban / suspension, liste des utilisateurs) avec `defaultRole` vide pour les lecteurs
-  - plugin Convex du composant
-  - limitation de sessions simultanées (voir étape 10)
-- [ ] `convex/http.ts` : enregistrer les routes d'authentification
-- [ ] `app/api/auth/[...all]/route.ts` : proxy vers Convex (helper fourni par le composant)
-- [ ] `lib/auth-client.ts` : `createAuthClient` avec les plugins client correspondants
-- [ ] `lib/auth-server.ts` : helpers serveur Next.js (récupérer la session / le token dans les Server Components et actions)
-- [ ] Provider Convex côté client branché sur l'auth Better Auth
-- [ ] Pages `/login`, `/register`, `/forgot-password` (formulaires Zod)
+- [ ] Configurer Clerk : e-mail/mot de passe avec vérification et Google dans le tableau de bord Clerk
+- [ ] `convex/convex.config.ts` : déclarer `CLERK_JWT_ISSUER_DOMAIN`
+- [ ] `convex/auth.config.ts` : valider les JWT Clerk avec l'audience `convex`
+- [ ] `proxy.ts` : ajouter `clerkMiddleware()` selon la convention Next.js 16
+- [ ] `app/layout.tsx` : envelopper l'application avec `ClerkProvider` (localisation française)
+- [ ] Provider Convex côté client branché sur `ConvexProviderWithClerk`
+- [ ] Pages `/login` et `/register` avec les composants Clerk `<SignIn />` et `<SignUp />`
+- [ ] `convex/profiles.ts` : créer/synchroniser le profil et rattacher les comptes historiques via un e-mail vérifié
+- [ ] Garder le composant Better Auth monté uniquement pour rechercher les comptes historiques; les mots de passe et sessions Better Auth ne sont pas migrés
 - [ ] Script de seed : créer le premier `super_admin` (variable d'environnement `SEED_ADMIN_EMAIL`)
 
 **Terminé quand :** inscription, connexion, déconnexion, mot de passe oublié fonctionnent et `ctx.auth` est renseigné dans une query Convex.
@@ -199,7 +194,7 @@ Créer `convex/schema.ts`. Les tables utilisateur / session / compte sont géré
 - [ ] `lib/permissions.ts` : constante `PERMISSIONS` partagée (liste ci-dessus) et type `Permission`
 - [ ] `convex/lib/permissions.ts` :
   ```ts
-  getViewer(ctx)                       // utilisateur Better Auth + profil + rôle
+  getViewer(ctx)                       // identité Clerk + profil applicatif + rôle
   requireUser(ctx)                     // lève si non connecté
   requirePermission(ctx, "article:publish")  // charge le rôle dans `roles`, lève si absent
   hasPermission(viewer, perm)          // pour filtrer les données renvoyées
@@ -208,7 +203,7 @@ Créer `convex/schema.ts`. Les tables utilisateur / session / compte sont géré
 - [ ] Mutation `setUserRole` : réservée à `user:manage`, impossible d'attribuer `super_admin` sans l'être, impossible de retirer le dernier `super_admin`
 - [ ] CRUD des rôles personnalisés : réservé à `role:manage`, validation des clés de permission
 - [ ] Hook React `useCan("article:publish")` pour masquer boutons et menus
-- [ ] `middleware.ts` : rediriger `/admin/*` vers `/login` si aucune session (contrôle fin laissé à Convex)
+- [ ] `proxy.ts` / layout `/admin` : ergonomie de redirection; contrôle d'accès fin toujours effectué par Convex
 - [ ] Layout `/admin` : charge le viewer, refuse l'accès si le rôle n'a aucune permission back-office
 
 **Terminé quand :** un `journalist` obtient une erreur serveur en appelant `publishArticle`, même en forçant la requête.
@@ -289,7 +284,7 @@ Reproduire les blocs 1 à 4, 9, 10 et 11 de la section « Référence visuelle �
 ## Étape 10 : Limitation des sessions (J5 à J7)
 
 - [ ] À chaque connexion, enregistrer l'appareil dans `userSessions`
-- [ ] Au-delà de N sessions (réglage `settings.maxSessions`, défaut 2), révoquer la plus ancienne via l'API Better Auth (`revokeSession`)
+- [ ] Gestion des sessions et révocation via Clerk; ne pas conserver une seconde gestion de sessions dans Convex
 - [ ] Liste des appareils dans `/member` avec bouton « Déconnecter »
 
 ---
@@ -359,4 +354,4 @@ Reproduire les blocs 1 à 4, 9, 10 et 11 de la section « Référence visuelle �
 3. **Montants de paiement calculés côté serveur** ; statut pawaPay revérifié avant activation.
 4. Aucun renouvellement automatique avec Mobile Money (PIN à chaque paiement) : rappels par e-mail.
 5. Vérification (KYC) du compte pawaPay à lancer dès le jour 1.
-6. Better Auth et son composant Convex évoluent : figer les versions dans `package.json` après l'étape 4.
+6. Vérifier les versions de Clerk et de son SDK Next.js lors des mises à jour.

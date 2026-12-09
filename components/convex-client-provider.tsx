@@ -1,19 +1,24 @@
 "use client";
 
-import { ConvexBetterAuthProvider } from "@convex-dev/better-auth/react";
+import { useAuth } from "@clerk/nextjs";
+import { ConvexProviderWithClerk } from "convex/react-clerk";
 import { ConvexReactClient } from "convex/react";
-import { authClient } from "@/lib/auth-client";
-import { ProfileSync } from "@/components/public/profile-sync";
+import { ProfileSync } from "@/components/auth/profile-sync";
 
-const convex = new ConvexReactClient(process.env.NEXT_PUBLIC_CONVEX_URL!);
+const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL;
+if (!convexUrl) {
+  throw new Error("Missing NEXT_PUBLIC_CONVEX_URL.");
+}
+
+const convex = new ConvexReactClient(convexUrl);
 
 export function ConvexClientProvider({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <ConvexBetterAuthProvider client={convex} authClient={authClient}>
+    <ConvexProviderWithClerk client={convex} useAuth={useAuth}>
       <ProfileSync />
       {children}
-    </ConvexBetterAuthProvider>
+    </ConvexProviderWithClerk>
   );
 }

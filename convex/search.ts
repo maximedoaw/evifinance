@@ -2,9 +2,9 @@ import {
   paginationOptsValidator,
   paginationResultValidator,
 } from "convex/server";
-import { authComponent } from "./betterAuth/auth";
 import { query } from "./_generated/server";
 import { v } from "convex/values";
+import { getCurrentAppUser } from "./auth";
 
 const searchResultValidator = v.object({
   title: v.string(),
@@ -51,7 +51,7 @@ export const getCurrentMembership = query({
   args: {},
   returns: currentMembershipValidator,
   handler: async (ctx) => {
-    const user = await authComponent.safeGetAuthUser(ctx);
+    const user = await getCurrentAppUser(ctx);
     if (!user) {
       return {
         isAuthenticated: false,
@@ -62,7 +62,7 @@ export const getCurrentMembership = query({
 
     const profile = await ctx.db
       .query("profiles")
-      .withIndex("by_user", (q) => q.eq("userId", user._id))
+      .withIndex("by_user", (q) => q.eq("userId", user.appUserId))
       .unique();
     const hasPremiumAccess =
       profile?.status === "active" && profile.membershipTier === "premium";
@@ -315,11 +315,11 @@ export const getPublishedArticleForReader = query({
       return null;
     }
 
-    const user = await authComponent.safeGetAuthUser(ctx);
+    const user = await getCurrentAppUser(ctx);
     const profile = user
       ? await ctx.db
           .query("profiles")
-          .withIndex("by_user", (q) => q.eq("userId", user._id))
+          .withIndex("by_user", (q) => q.eq("userId", user.appUserId))
           .unique()
       : null;
     const membershipTier: "free" | "premium" =

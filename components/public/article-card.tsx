@@ -31,32 +31,32 @@ const artworkStyles = {
   business: {
     Icon: Building2,
     background:
-      "bg-[radial-gradient(ellipse_at_72%_28%,rgba(216,184,90,0.48),transparent_32%),linear-gradient(135deg,#142c41,#506f7f_58%,#d4b96c)]",
+      "bg-[radial-gradient(ellipse_at_72%_28%,rgba(251,146,60,0.42),transparent_32%),linear-gradient(135deg,#0b1f3a,#0369a1_58%,#fb923c)]",
   },
   finance: {
     Icon: Banknote,
     background:
-      "bg-[radial-gradient(ellipse_at_76%_24%,rgba(222,198,135,0.4),transparent_30%),linear-gradient(135deg,#0c2740,#456679_52%,#b5c3b9)]",
+      "bg-[radial-gradient(ellipse_at_76%_24%,rgba(125,211,252,0.4),transparent_30%),linear-gradient(135deg,#0b1f3a,#0369a1_52%,#7dd3fc)]",
   },
   government: {
     Icon: Landmark,
     background:
-      "bg-[radial-gradient(ellipse_at_74%_26%,rgba(216,184,90,0.42),transparent_31%),linear-gradient(135deg,#1c344b,#65717b_54%,#c4b995)]",
+      "bg-[radial-gradient(ellipse_at_74%_26%,rgba(251,146,60,0.42),transparent_31%),linear-gradient(135deg,#0b1f3a,#17324f_54%,#fb923c)]",
   },
   technology: {
     Icon: Cpu,
     background:
-      "bg-[radial-gradient(ellipse_at_72%_25%,rgba(96,138,160,0.45),transparent_30%),linear-gradient(135deg,#102a43,#305d78_55%,#90a9ac)]",
+      "bg-[radial-gradient(ellipse_at_72%_25%,rgba(125,211,252,0.45),transparent_30%),linear-gradient(135deg,#0b1f3a,#0369a1_55%,#7dd3fc)]",
   },
   energy: {
     Icon: RadioTower,
     background:
-      "bg-[radial-gradient(ellipse_at_72%_24%,rgba(216,184,90,0.48),transparent_31%),linear-gradient(135deg,#25394c,#5e6f67_55%,#d3ad58)]",
+      "bg-[radial-gradient(ellipse_at_72%_24%,rgba(251,146,60,0.48),transparent_31%),linear-gradient(135deg,#0b1f3a,#0369a1_55%,#fb923c)]",
   },
   ranking: {
     Icon: TrendingUp,
     background:
-      "bg-[radial-gradient(ellipse_at_72%_25%,rgba(216,184,90,0.42),transparent_31%),linear-gradient(135deg,#182f47,#655a46_54%,#ba9848)]",
+      "bg-[radial-gradient(ellipse_at_72%_25%,rgba(251,146,60,0.42),transparent_31%),linear-gradient(135deg,#0b1f3a,#17324f_54%,#fb923c)]",
   },
 } as const;
 

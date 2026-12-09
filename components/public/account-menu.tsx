@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useClerk, useUser } from "@clerk/nextjs";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -25,19 +26,19 @@ import {
   AvatarImage,
 } from "@/components/ui/avatar";
 import { api } from "@/convex/_generated/api";
-import { authClient } from "@/lib/auth-client";
 
 export function AccountMenu({ compact = false }: { compact?: boolean }) {
   const router = useRouter();
-  const { data: session, isPending } = authClient.useSession();
+  const { isLoaded, user } = useUser();
+  const { signOut } = useClerk();
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
   const isAdmin = useQuery(
     api.admin.isCurrentUserAdmin,
-    !isPending && session?.user ? {} : "skip",
+    isLoaded && user ? {} : "skip",
   );
 
-  if (isPending || !session?.user) {
+  if (!isLoaded || !user) {
     return (
       <Button
         aria-label={compact ? "Je me connecte" : undefined}
@@ -52,11 +53,10 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
     );
   }
 
-  const displayName = session.user.name?.trim() || "Mon compte";
-  const initial = (displayName !== "Mon compte"
-    ? displayName
-    : session.user.email
-  )
+  const email = user.primaryEmailAddress?.emailAddress ?? "";
+  const displayName =
+    user.fullName?.trim() || user.username?.trim() || email || "Mon compte";
+  const initial = (displayName !== "Mon compte" ? displayName : email)
     .trim()
     .charAt(0)
     .toUpperCase();
@@ -66,14 +66,7 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
     setSignOutError(null);
 
     try {
-      const result = await authClient.signOut();
-      if (result.error) {
-        setSignOutError(
-          result.error.message ?? "La déconnexion n’a pas pu aboutir.",
-        );
-        return;
-      }
-
+      await signOut();
       router.replace("/");
       router.refresh();
     } catch (error) {
@@ -99,8 +92,8 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
           }`}
         >
           <Avatar className="size-7 min-w-7 shrink-0 rounded-full">
-            {session.user.image && (
-              <AvatarImage alt="" src={session.user.image} />
+            {user.imageUrl && (
+              <AvatarImage alt="" src={user.imageUrl} />
             )}
             <AvatarFallback className="aspect-square bg-brand text-[11px] font-bold leading-none text-white">
               {initial}
@@ -122,7 +115,7 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
               {displayName}
             </span>
             <span className="mt-0.5 block truncate text-xs font-normal text-meta">
-              {session.user.email}
+              {email}
             </span>
           </div>
           <DropdownMenuSeparator />

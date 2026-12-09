@@ -27,11 +27,9 @@ const sampleArticle = {
 };
 
 const swatches = [
-  { name: "Bleu nuit", value: "#102A43", className: "bg-brand" },
-  { name: "Ocre", value: "#8B6412", className: "bg-editorial-accent" },
-  { name: "Jaune doux", value: "#D8B85A", className: "bg-gold" },
-  { name: "Rouge éditorial", value: "#A53E43", className: "bg-editorial-red" },
-  { name: "Bleu secondaire", value: "#557B96", className: "bg-cyan" },
+  { name: "Bleu nuit", value: "#0B1F3A", className: "bg-brand" },
+  { name: "Orange", value: "#C2410C", className: "bg-editorial-accent" },
+  { name: "Bleu ciel", value: "#0369A1", className: "bg-cyan" },
 ];
 
 export default function StyleguidePage() {
@@ -43,7 +41,7 @@ export default function StyleguidePage() {
             EviFinance · Design system
           </p>
           <h1 className="max-w-3xl text-3xl font-extrabold tracking-tight text-ink sm:text-5xl">
-            Styleguide — étape 2
+            Styleguide — palette EviFinance
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-meta">
             Tokens et composants éditoriaux de base, inspirés des captures de

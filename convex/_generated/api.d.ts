@@ -11,8 +11,9 @@
 import type * as admin from "../admin.js";
 import type * as adminAccounts from "../adminAccounts.js";
 import type * as adminEditorial from "../adminEditorial.js";
+import type * as auth from "../auth.js";
 import type * as betterAuth_auth from "../betterAuth/auth.js";
-import type * as http from "../http.js";
+import type * as newsletter from "../newsletter.js";
 import type * as profiles from "../profiles.js";
 import type * as search from "../search.js";
 import type * as seedCategories from "../seedCategories.js";
@@ -29,8 +30,9 @@ declare const fullApi: ApiFromModules<{
   admin: typeof admin;
   adminAccounts: typeof adminAccounts;
   adminEditorial: typeof adminEditorial;
+  auth: typeof auth;
   "betterAuth/auth": typeof betterAuth_auth;
-  http: typeof http;
+  newsletter: typeof newsletter;
   profiles: typeof profiles;
   search: typeof search;
   seedCategories: typeof seedCategories;

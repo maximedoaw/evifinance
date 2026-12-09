@@ -1,4 +1,3 @@
-import { authComponent } from "./betterAuth/auth";
 import { query } from "./_generated/server";
 import { env } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
@@ -12,10 +11,10 @@ export const isCurrentUserAdmin = query({
       throw new ConvexError("ADMIN_EMAIL is not configured.");
     }
 
-    const user = await authComponent.safeGetAuthUser(ctx);
+    const identity = await ctx.auth.getUserIdentity();
     return Boolean(
-      user?.emailVerified &&
-        user.email.trim().toLowerCase() === adminEmail,
+      identity?.emailVerified === true &&
+        identity.email?.trim().toLowerCase() === adminEmail,
     );
   },
 });
