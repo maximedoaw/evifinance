@@ -79,11 +79,12 @@ export function SearchDialog({ compact = false }: { compact?: boolean }) {
         <header className="flex shrink-0 items-center justify-between gap-4 border-b border-border px-4 py-4 sm:px-7 sm:py-5">
           <div className="flex min-w-0 items-center gap-3 sm:gap-5">
             <Image
-              alt="EviFinance"
+              alt="AxeCapital — L’information économique et financière de la Zone Franc africaine"
               className="h-auto w-28 shrink-0 rounded-sm sm:w-36"
-              height={346}
-              src="/logo.jpg"
-              width={1080}
+              height={426}
+              src="/logo.png?v=20261211"
+              unoptimized
+              width={1280}
             />
             <div className="min-w-0 border-l border-border pl-3 sm:pl-4">
               <DialogTitle className="truncate text-base font-extrabold tracking-tight text-ink sm:text-2xl">

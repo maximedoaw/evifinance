@@ -40,8 +40,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <ConvexClientProvider>
             <CopyProtection />
             <ScrollProgress />
-            <BreakingTicker />
             <SiteHeader />
+            <BreakingTicker />
             {children}
           </ConvexClientProvider>
         </ClerkProvider>

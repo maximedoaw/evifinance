@@ -6,6 +6,7 @@ import { usePaginatedQuery, useQuery } from "convex/react";
 import { ArticleCard } from "@/components/public/article-card";
 import { Button } from "@/components/ui/button";
 import { api } from "@/convex/_generated/api";
+import { categoryThemes, getCategoryTheme } from "@/lib/categories";
 
 const PAGE_SIZE = 8;
 
@@ -54,7 +55,9 @@ export function CategoryPageContent({ slug }: { slug: string }) {
         </h1>
         <span
           aria-hidden="true"
-          className="mx-auto mt-4 block h-2.5 w-28 rounded-full bg-editorial-accent"
+          className={`mx-auto mt-4 block h-1.5 w-20 rounded-full ${
+            categoryThemes[getCategoryTheme(category.name)].marker
+          }`}
         />
       </header>
 

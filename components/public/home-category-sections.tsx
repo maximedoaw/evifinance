@@ -6,6 +6,7 @@ import { useQuery } from "convex/react";
 import { ArticleCard } from "@/components/public/article-card";
 import { SectionTitle } from "@/components/public/section-title";
 import { api } from "@/convex/_generated/api";
+import { categoryThemes, getCategoryTheme } from "@/lib/categories";
 
 export function HomeCategorySections() {
   const sections = useQuery(api.search.getHomeCategorySections, {});
@@ -29,9 +30,16 @@ export function HomeCategorySections() {
   return (
     <div className="space-y-12">
       {sections.map(({ category, articles }) => (
-        <section aria-label={category.name} id={category.slug} key={category._id}>
+        <section
+          aria-label={category.name}
+          className={`rounded-2xl border border-border/70 px-4 py-6 sm:px-6 sm:py-7 ${
+            categoryThemes[getCategoryTheme(category.name)].surface
+          }`}
+          id={category.slug}
+          key={category._id}
+        >
           <div className="mb-5 flex items-center justify-between gap-4">
-            <SectionTitle>{category.name}</SectionTitle>
+            <SectionTitle category={category.name}>{category.name}</SectionTitle>
             <Link
               className="shrink-0 text-xs font-bold text-editorial-accent hover:underline"
               href={`/categories/${category.slug}`}

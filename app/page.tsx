@@ -17,7 +17,12 @@ import { NewsletterForm } from "@/components/public/newsletter-form";
 import { SectionTitle } from "@/components/public/section-title";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DEFAULT_CATEGORIES, slugify } from "@/lib/categories";
+import {
+  categoryThemes,
+  DEFAULT_CATEGORIES,
+  getCategoryTheme,
+  slugify,
+} from "@/lib/categories";
 
 const heroLead = {
   category: "Banque / Bourses / Assurances",
@@ -212,7 +217,12 @@ function HeroBrief({
         )}
       </div>
       <div className="flex min-w-0 flex-col items-start p-3 sm:p-3.5">
-        <Badge className="mb-2 max-w-full truncate text-[9px]" variant="category">
+        <Badge
+          className={`mb-2 max-w-full truncate text-[9px] ${
+            categoryThemes[getCategoryTheme(category)].badge
+          }`}
+          variant="category"
+        >
           {category}
         </Badge>
         <h2 className="line-clamp-3 text-sm font-bold leading-snug text-ink transition-colors group-hover:text-editorial-accent sm:text-[15px] lg:text-sm">

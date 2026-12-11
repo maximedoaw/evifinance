@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { categoryThemes, getCategoryTheme } from "@/lib/categories";
 import { cn } from "@/lib/utils";
 
 type ArticleCardProps = {
@@ -133,7 +134,13 @@ function ArticleCard({
           isCompact && "p-0"
         )}
       >
-        <Badge className="uppercase" variant="category">
+        <Badge
+          className={cn(
+            "uppercase",
+            categoryThemes[getCategoryTheme(category)].badge
+          )}
+          variant="category"
+        >
           {category}
         </Badge>
         <h3

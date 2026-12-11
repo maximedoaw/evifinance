@@ -10,7 +10,7 @@ const badgeVariants = cva(
       variant: {
         default: "bg-primary text-primary-foreground [a]:hover:bg-primary/80",
         category:
-          "bg-editorial-accent text-white [a]:hover:bg-editorial-accent/90",
+          "bg-category-economy-bg text-category-economy-text [a]:hover:bg-category-economy-bg/80",
         premium:
           "bg-white text-editorial-accent shadow-sm [a]:hover:bg-white/90",
         cyan: "bg-cyan text-white [a]:hover:bg-cyan/90",

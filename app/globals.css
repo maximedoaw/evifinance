@@ -11,6 +11,24 @@
   --color-editorial-red: var(--editorial-red);
   --color-gold: var(--gold);
   --color-cyan: var(--cyan);
+  --color-category-economy: var(--category-economy);
+  --color-category-economy-text: var(--category-economy-text);
+  --color-category-economy-bg: var(--category-economy-bg);
+  --color-category-agriculture: var(--category-agriculture);
+  --color-category-agriculture-text: var(--category-agriculture-text);
+  --color-category-agriculture-bg: var(--category-agriculture-bg);
+  --color-category-technology: var(--category-technology);
+  --color-category-technology-text: var(--category-technology-text);
+  --color-category-technology-bg: var(--category-technology-bg);
+  --color-category-politics: var(--category-politics);
+  --color-category-politics-text: var(--category-politics-text);
+  --color-category-politics-bg: var(--category-politics-bg);
+  --color-category-business: var(--category-business);
+  --color-category-business-text: var(--category-business-text);
+  --color-category-business-bg: var(--category-business-bg);
+  --color-category-finance: var(--category-finance);
+  --color-category-finance-text: var(--category-finance-text);
+  --color-category-finance-bg: var(--category-finance-bg);
   --color-ink: var(--ink);
   --color-meta: var(--meta);
   --font-sans: var(--font-poppins);
@@ -54,13 +72,31 @@
 }
 
 :root {
-  --brand: #0b1f3a;
+  --brand: #102a43;
   --accent: #c2410c;
   --editorial-red: #a53e43;
   --gold: #fb923c;
-  --cyan: #0369a1;
-  --ink: #0d1b2a;
-  --meta: #5b6b7e;
+  --cyan: #168aad;
+  --ink: #102a43;
+  --meta: #64748b;
+  --category-economy: #168aad;
+  --category-economy-text: #126d86;
+  --category-economy-bg: #e8f5f9;
+  --category-agriculture: #18805c;
+  --category-agriculture-text: #176b4d;
+  --category-agriculture-bg: #eff8f3;
+  --category-technology: #7654b8;
+  --category-technology-text: #62439f;
+  --category-technology-bg: #f3effa;
+  --category-politics: #c04450;
+  --category-politics-text: #a63743;
+  --category-politics-bg: #fbeff0;
+  --category-business: #b7791f;
+  --category-business-text: #946015;
+  --category-business-bg: #fbf4e8;
+  --category-finance: #2474b5;
+  --category-finance-text: #205f98;
+  --category-finance-bg: #edf4fb;
   --background: #ffffff;
   --foreground: var(--ink);
   --card: #ffffff;
@@ -69,16 +105,16 @@
   --popover-foreground: var(--ink);
   --primary: var(--brand);
   --primary-foreground: #ffffff;
-  --secondary: #eaf6fc;
+  --secondary: #f4f7fa;
   --secondary-foreground: var(--ink);
-  --muted: #eaf6fc;
+  --muted: #eaf2f8;
   --muted-foreground: var(--meta);
   --accent-foreground: #ffffff;
-  --ui-accent: #eaf6fc;
+  --ui-accent: #eaf2f8;
   --ui-accent-foreground: var(--ink);
   --destructive: var(--editorial-red);
-  --border: #d7e5f0;
-  --input: #bfd2e0;
+  --border: #e2e8f0;
+  --input: #cbd5e1;
   --ring: #f97316;
   --chart-1: #c2410c;
   --chart-2: #0369a1;
@@ -86,11 +122,11 @@
   --chart-4: #fb923c;
   --chart-5: #7dd3fc;
   --radius: 0.5rem;
-  --sidebar: #f2f9fd;
+  --sidebar: #f4f7fa;
   --sidebar-foreground: var(--ink);
   --sidebar-primary: var(--brand);
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #eaf6fc;
+  --sidebar-accent: #eaf2f8;
   --sidebar-accent-foreground: var(--ink);
   --sidebar-border: var(--border);
   --sidebar-ring: #f97316;
@@ -170,7 +206,7 @@
   }
 
   .editorial-section-title {
-    color: var(--accent);
+    color: var(--brand);
     font-size: clamp(1.35rem, 2vw, 2rem);
     font-weight: 800;
     letter-spacing: -0.035em;
