@@ -114,7 +114,7 @@ export const listExisting = internalQuery({
   handler: async (ctx) => {
     const media = await ctx.db
       .query("media")
-      .withIndex("by_uploader", (q) => q.eq("uploadedBy", "evifinance-demo"))
+      .withIndex("by_uploader", (q) => q.eq("uploadedBy", "Axe Capital-demo"))
       .take(20);
 
     return media
@@ -139,7 +139,7 @@ export const attach = internalMutation({
   handler: async (ctx, args) => {
     const existingMedia = await ctx.db
       .query("media")
-      .withIndex("by_uploader", (q) => q.eq("uploadedBy", "evifinance-demo"))
+      .withIndex("by_uploader", (q) => q.eq("uploadedBy", "Axe Capital-demo"))
       .take(20);
     const mediaByName = new Map(
       existingMedia.map((item) => [item.fileName, item] as const),
@@ -158,7 +158,7 @@ export const attach = internalMutation({
           contentType: image.contentType,
           size: image.size,
           alt: image.alt,
-          uploadedBy: "evifinance-demo",
+          uploadedBy: "Axe Capital-demo",
           createdAt: Date.now(),
         }));
 
@@ -179,7 +179,7 @@ export const attach = internalMutation({
         .withIndex("by_category", (q) => q.eq("categoryId", category._id))
         .take(20);
       const demoArticles = articles.filter(
-        (article) => article.authorId === "evifinance-demo",
+        (article) => article.authorId === "Axe Capital-demo",
       );
       if (demoArticles.length === 0) {
         throw new Error(`No demo articles found for: ${image.categorySlug}`);

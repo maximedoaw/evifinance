@@ -11,6 +11,7 @@ export const DEFAULT_CATEGORIES = [
   },
   { name: "Mines et Énergies", slug: "mines-et-energies" },
   { name: "Télécoms", slug: "telecoms" },
+  { name: "AxeCapital TV", slug: "axecapital-tv" },
 ] as const;
 
 export const categorySlugs = DEFAULT_CATEGORIES.map(({ slug }) => slug);

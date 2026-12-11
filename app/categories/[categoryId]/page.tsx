@@ -26,7 +26,7 @@ export async function generateMetadata({
 
   return {
     title,
-    description: `Toute l’actualité ${title.toLocaleLowerCase("fr-FR")} sur EviFinance.`,
+    description: `Toute l’actualité ${title.toLocaleLowerCase("fr-FR")} sur Axe Capital.`,
   };
 }
 
@@ -76,11 +76,11 @@ function CategorySidebar() {
   return (
     <aside aria-label="À découvrir" className="space-y-7 lg:pt-24">
       <section className="editorial-card overflow-hidden p-3.5">
-        <h2 className="rounded-lg bg-editorial-accent px-4 py-3 text-center text-sm font-extrabold uppercase text-white">
+        <h2 className="rounded-lg bg-editorial-accent px-4 py-3 text-center text-sm font-extrabold uppercase text-brand">
           Actuellement en kiosque
         </h2>
         <Link
-          aria-label="Découvrir le magazine EviFinance"
+          aria-label="Découvrir le magazine Axe Capital"
           className="mx-auto mt-3 block w-[72%]"
           href="/catalog/magazines"
         >
@@ -122,7 +122,7 @@ function CategorySidebar() {
       <section className="editorial-card p-5 text-center sm:p-6">
         <Mail className="mx-auto size-7 text-editorial-accent" />
         <h2 className="mt-3 text-base font-bold text-ink">
-          Newsletter EviFinance
+          Newsletter Axe Capital
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-meta">
           Recevez notre briefing économique quotidien directement dans votre

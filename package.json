@@ -1,5 +1,5 @@
 {
-  "name": "evifinance",
+  "name": "Axe Capital",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -28,6 +28,7 @@
     "react-day-picker": "^10.0.2",
     "react-dom": "19.3.0",
     "react-resizable-panels": "^4.27.0",
+    "react-youtube": "^10.1.0",
     "recharts": "^3.8.0",
     "shiki": "^4.6.0"
   },

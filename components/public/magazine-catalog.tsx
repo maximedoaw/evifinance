@@ -22,10 +22,10 @@ const filters = [
 ] as const;
 
 const coverThemes = [
-  "from-[#0b1f3a] via-[#0369a1] to-[#fb923c]",
-  "from-[#0b1f3a] via-[#c2410c] to-[#fdba74]",
+  "from-[#0b1f3a] via-[#0369a1] to-[#FF6B00]",
+  "from-[#0b1f3a] via-[#FF6B00] to-[#FF6B00]",
   "from-[#0369a1] via-[#0b1f3a] to-[#7dd3fc]",
-  "from-[#0b1f3a] via-[#17324f] to-[#fb923c]",
+  "from-[#0b1f3a] via-[#17324f] to-[#FF6B00]",
   "from-[#0b1f3a] via-[#0369a1] to-[#7dd3fc]",
 ];
 
@@ -62,7 +62,7 @@ export function MagazineCatalog() {
           <div className="relative max-w-3xl">
             <p className="inline-flex items-center gap-2 rounded-full border border-gold/30 bg-white/5 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.14em] text-gold">
               <BookOpen aria-hidden="true" className="size-4" />
-              Le kiosque EviFinance
+              Le kiosque Axe Capital
             </p>
             <h1 className="mt-5 text-3xl font-extrabold tracking-[-0.035em] sm:text-4xl lg:text-5xl">
               Le catalogue des magazines
@@ -148,7 +148,7 @@ export function MagazineCatalog() {
                   />
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[9px] font-extrabold uppercase tracking-[0.18em]">
-                      EviFinance
+                      Axe Capital
                     </span>
                     <span className="rounded-full bg-black/20 px-2 py-1 text-[8px] font-bold uppercase tracking-wider">
                       Fictif

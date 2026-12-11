@@ -11,7 +11,7 @@ import { api } from "@/convex/_generated/api";
 const fallbackParagraphs = [
   "Les évolutions récentes du secteur illustrent l’ampleur des transformations à l’œuvre sur les marchés africains. Les investisseurs suivent avec attention les nouvelles capacités de production et leur effet sur les échanges régionaux.",
   "Au-delà des chiffres annoncés, cette actualité met en lumière les enjeux de financement, de logistique et d’accès aux infrastructures. Plusieurs acteurs économiques cherchent à renforcer les chaînes de valeur locales et à répondre à une demande en croissance.",
-  "Les prochaines étapes dépendront notamment de la concrétisation des investissements et de l’évolution de l’environnement économique. EviFinance suivra ces développements et leurs répercussions pour les entreprises et les ménages.",
+  "Les prochaines étapes dépendront notamment de la concrétisation des investissements et de l’évolution de l’environnement économique. Axe Capital suivra ces développements et leurs répercussions pour les entreprises et les ménages.",
 ];
 
 export function ArticleReader({
@@ -64,7 +64,7 @@ export function ArticleReader({
         <span className="line-clamp-1 text-ink">{title}</span>
       </nav>
 
-      <p className="mb-4 inline-flex rounded-md bg-editorial-accent px-3 py-2 text-xs font-extrabold uppercase text-white">
+      <p className="mb-4 inline-flex rounded-md bg-editorial-accent px-3 py-2 text-xs font-extrabold uppercase text-brand">
         {category}
       </p>
       {article?.isPremium && (
@@ -92,12 +92,12 @@ export function ArticleReader({
         </span>
         <span className="inline-flex items-center gap-1.5">
           <UserRound className="size-4" />
-          Par la rédaction EviFinance
+          Par la rédaction Axe Capital
         </span>
       </div>
 
       <Button className="mt-6 h-10" type="button">
-        Installer l’application mobile EviFinance
+        Installer l’application mobile Axe Capital
       </Button>
 
       <ArticleCover
@@ -131,7 +131,7 @@ function PremiumCallout({ slug }: { slug: string }) {
       className="my-9 rounded-2xl border border-gold/30 bg-brand px-5 py-8 text-center text-white shadow-xl sm:px-10 sm:py-12 lg:px-14"
     >
       <p className="text-sm leading-6 text-white/85 sm:text-base">
-        Cet article est réservé aux abonnés EviFinance. Déjà abonné ?{" "}
+        Cet article est réservé aux abonnés Axe Capital. Déjà abonné ?{" "}
         <Link
           className="font-bold text-gold underline underline-offset-4 hover:text-white"
           href={loginHref}
@@ -147,7 +147,7 @@ function PremiumCallout({ slug }: { slug: string }) {
         className="mx-auto max-w-xl text-lg font-bold leading-relaxed sm:text-2xl"
         id="premium-callout-title"
       >
-        Cet article nécessite un abonnement Premium EviFinance.
+        Cet article nécessite un abonnement Premium Axe Capital.
       </h2>
       <Link
         className="mt-8 flex min-h-12 w-full items-center justify-center rounded-full bg-gold px-6 py-3 text-sm font-extrabold text-brand transition-colors hover:bg-white sm:mx-auto sm:max-w-lg sm:text-base"

@@ -26,7 +26,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { api } from "@/convex/_generated/api";
 
-const whatsappNumber = "237677271237";
+const whatsappNumber = "237697450063";
 
 const offerOptions = [
   {
@@ -113,7 +113,7 @@ export function OffersContent({ openInitially = false }: { openInitially?: boole
   );
   const genericContactHref = getWhatsAppHref(
     null,
-    "Conseil sur les offres EviFinance",
+    "Conseil sur les offres Axe Capital",
     membership?.hasPremiumAccess ?? false,
   );
 
@@ -132,7 +132,7 @@ export function OffersContent({ openInitially = false }: { openInitially?: boole
           <div className="relative max-w-3xl">
             <p className="inline-flex items-center gap-2 rounded-full border border-gold/30 bg-white/5 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.14em] text-gold">
               <ShieldCheck aria-hidden="true" className="size-4" />
-              Les offres EviFinance
+              Les offres Axe Capital
             </p>
             <h1 className="mt-5 max-w-2xl text-3xl font-extrabold leading-tight tracking-[-0.035em] sm:text-4xl lg:text-5xl">
               L’information qui accompagne vos décisions.
@@ -160,7 +160,7 @@ export function OffersContent({ openInitially = false }: { openInitially?: boole
                   <div>
                     <p className="font-bold">Vous avez déjà accès à Premium.</p>
                     <p className="mt-1 text-sm leading-6 text-white/75">
-                      Votre profil EviFinance est reconnu comme abonné numérique.
+                      Votre profil Axe Capital est reconnu comme abonné numérique.
                     </p>
                   </div>
                 </div>
@@ -380,7 +380,7 @@ function getWhatsAppHref(
   hasPremiumAccess: boolean,
 ) {
   const membership = hasPremiumAccess
-    ? "Mon profil EviFinance a déjà accès à Premium."
+    ? "Mon profil Axe Capital a déjà accès à Premium."
     : "Je souhaite connaître les conditions d’accès à cette formule.";
   const offerDetail =
     offerId === "premium"
@@ -393,9 +393,9 @@ function getWhatsAppHref(
             ? "Je souhaite acheter un numéro ou un article à l’unité."
             : offerId === "ecomembre"
               ? "Je souhaite créer un compte gratuit EcoMembre."
-              : "Je souhaite être conseillé sur les offres EviFinance.";
+              : "Je souhaite être conseillé sur les offres Axe Capital.";
   const message = [
-    "Bonjour EviFinance,",
+    "Bonjour Axe Capital,",
     offerDetail,
     `Formule sélectionnée : ${offerTitle}.`,
     membership,

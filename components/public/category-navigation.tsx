@@ -7,8 +7,17 @@ import { useQuery } from "convex/react";
 import { Container } from "@/components/public/container";
 import { api } from "@/convex/_generated/api";
 
+const VIDEO_CATEGORY = {
+  name: "AxeCapital TV",
+  slug: "axecapital-tv",
+};
+
 export function CategoryNavigation() {
   const categories = useQuery(api.search.listPublicCategories, {});
+  const navigationCategories = [
+    ...(categories?.filter(({ slug }) => slug !== VIDEO_CATEGORY.slug) ?? []),
+    VIDEO_CATEGORY,
+  ];
 
   return (
     <nav aria-label="Rubriques" className="border-b border-border bg-white">
@@ -19,11 +28,11 @@ export function CategoryNavigation() {
         >
           À la une
         </Link>
-        {categories?.map((category) => (
+        {navigationCategories.map((category) => (
           <Link
             className="shrink-0 whitespace-nowrap text-xs font-medium text-ink transition-colors hover:text-editorial-accent md:text-sm"
             href={`/categories/${category.slug}`}
-            key={category._id}
+            key={category.slug}
           >
             {category.name}
           </Link>
@@ -42,12 +51,16 @@ export function MobileCategoryLinks({
   onNavigate: () => void;
 }) {
   const categories = useQuery(api.search.listPublicCategories, {});
+  const navigationCategories = [
+    ...(categories?.filter(({ slug }) => slug !== VIDEO_CATEGORY.slug) ?? []),
+    VIDEO_CATEGORY,
+  ];
 
-  return categories?.map((category) => (
+  return navigationCategories.map((category) => (
     <Link
       className="block border-b border-border px-3 py-3 text-sm font-semibold text-ink last:border-0"
       href={`/categories/${category.slug}`}
-      key={category._id}
+      key={category.slug}
       onClick={onNavigate}
     >
       {category.name}

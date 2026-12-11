@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePaginatedQuery, useQuery } from "convex/react";
 
 import { ArticleCard } from "@/components/public/article-card";
+import { HomeVideosSection } from "@/components/public/home-videos-section";
 import { Button } from "@/components/ui/button";
 import { api } from "@/convex/_generated/api";
 import { categoryThemes, getCategoryTheme } from "@/lib/categories";
@@ -17,6 +18,28 @@ export function CategoryPageContent({ slug }: { slug: string }) {
     category ? { categoryId: category._id } : "skip",
     { initialNumItems: PAGE_SIZE },
   );
+
+  if (slug === "axecapital-tv") {
+    return (
+      <section aria-labelledby="category-videos-heading">
+        <header className="mb-8 text-center sm:mb-10">
+          <h1
+            className="text-2xl font-extrabold tracking-[-0.035em] text-ink sm:text-3xl"
+            id="category-videos-heading"
+          >
+            AxeCapital TV
+          </h1>
+          <span
+            aria-hidden="true"
+            className={`mx-auto mt-4 block h-1.5 w-20 rounded-full ${
+              categoryThemes[getCategoryTheme("AxeCapital TV")].marker
+            }`}
+          />
+        </header>
+        <HomeVideosSection categoryPage showTitle={false} />
+      </section>
+    );
+  }
 
   if (category === null) {
     return (
@@ -110,14 +133,12 @@ function toArticleCardProps(article: {
   title: string;
   excerpt: string;
   slug: string;
-  category: string;
   publishedAt: number | null;
   isPremium: boolean;
   coverUrl: string | null;
   coverAlt: string | null;
 }) {
   return {
-    category: article.category,
     date: article.publishedAt
       ? new Intl.DateTimeFormat("fr-FR", {
           day: "numeric",

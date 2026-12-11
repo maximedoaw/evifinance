@@ -15,6 +15,13 @@ const publicationStatus = v.union(
   v.literal("archived"),
 );
 
+const advertisementStatus = v.union(
+  v.literal("draft"),
+  v.literal("active"),
+  v.literal("paused"),
+  v.literal("archived"),
+);
+
 const seoFields = {
   title: v.optional(v.string()),
   description: v.optional(v.string()),
@@ -239,6 +246,34 @@ const schema = defineSchema({
     .index("by_status_and_startsAt", ["status", "startsAt"])
     .index("by_article", ["articleId"])
     .searchIndex("search_title", { searchField: "title", filterFields: ["status"] }),
+
+  videos: defineTable({
+    title: v.string(),
+    description: v.optional(v.string()),
+    youtubeUrl: v.string(),
+    videoId: v.string(),
+    status: publicationStatus,
+    createdBy: v.string(),
+    updatedBy: v.string(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_videoId", ["videoId"])
+    .index("by_createdAt", ["createdAt"])
+    .index("by_status_and_createdAt", ["status", "createdAt"]),
+
+  advertisements: defineTable({
+    title: v.string(),
+    imageId: v.id("media"),
+    destinationUrl: v.string(),
+    status: advertisementStatus,
+    createdBy: v.string(),
+    updatedBy: v.string(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_createdAt", ["createdAt"])
+    .index("by_status_and_createdAt", ["status", "createdAt"]),
 
   pages: defineTable({
     title: v.string(),

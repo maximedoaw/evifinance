@@ -10,7 +10,9 @@
 
 import type * as admin from "../admin.js";
 import type * as adminAccounts from "../adminAccounts.js";
+import type * as adminAuth from "../adminAuth.js";
 import type * as adminEditorial from "../adminEditorial.js";
+import type * as advertisements from "../advertisements.js";
 import type * as auth from "../auth.js";
 import type * as betterAuth_auth from "../betterAuth/auth.js";
 import type * as newsletter from "../newsletter.js";
@@ -19,6 +21,7 @@ import type * as search from "../search.js";
 import type * as seedCategories from "../seedCategories.js";
 import type * as seedDemoContent from "../seedDemoContent.js";
 import type * as seedDemoImages from "../seedDemoImages.js";
+import type * as videos from "../videos.js";
 
 import type {
   ApiFromModules,
@@ -29,7 +32,9 @@ import type {
 declare const fullApi: ApiFromModules<{
   admin: typeof admin;
   adminAccounts: typeof adminAccounts;
+  adminAuth: typeof adminAuth;
   adminEditorial: typeof adminEditorial;
+  advertisements: typeof advertisements;
   auth: typeof auth;
   "betterAuth/auth": typeof betterAuth_auth;
   newsletter: typeof newsletter;
@@ -38,6 +43,7 @@ declare const fullApi: ApiFromModules<{
   seedCategories: typeof seedCategories;
   seedDemoContent: typeof seedDemoContent;
   seedDemoImages: typeof seedDemoImages;
+  videos: typeof videos;
 }>;
 
 /**

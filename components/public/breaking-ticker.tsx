@@ -30,7 +30,7 @@ function BreakingTicker() {
   return (
     <div className="hidden border-b border-border bg-white md:block">
       <Container className="flex h-11 items-center gap-4 overflow-hidden">
-        <span className="shrink-0 rounded-md bg-editorial-red px-3 py-1.5 text-xs font-extrabold uppercase text-white">
+        <span className="shrink-0 rounded-md bg-breaking-news px-3 py-1.5 text-xs font-extrabold uppercase text-white">
           Breaking news
         </span>
         <div className="relative min-w-0 flex-1 overflow-hidden">

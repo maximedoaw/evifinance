@@ -1,11 +1,5 @@
-import { getCurrentAppUser } from "./auth";
-import { env } from "./_generated/server";
-import {
-  mutation,
-  query,
-  type MutationCtx,
-  type QueryCtx,
-} from "./_generated/server";
+import { requireAdmin } from "./adminAuth";
+import { mutation, query } from "./_generated/server";
 import {
   paginationOptsValidator,
   paginationResultValidator,
@@ -82,22 +76,6 @@ const breakingNewsResult = v.object({
   endsAt: v.union(v.number(), v.null()),
   status: breakingStatus,
 });
-
-const requireAdmin = async (ctx: QueryCtx | MutationCtx) => {
-  const adminEmail = env.ADMIN_EMAIL.trim().toLowerCase();
-  const user = await getCurrentAppUser(ctx);
-
-  if (
-    !adminEmail ||
-    !user ||
-    user.identity.emailVerified !== true ||
-    user.identity.email?.trim().toLowerCase() !== adminEmail
-  ) {
-    throw new ConvexError("Forbidden");
-  }
-
-  return user;
-};
 
 const normalizeSlug = (slug: string) => slug.trim().toLowerCase();
 const slugifyTitle = (title: string, fallback: string) =>

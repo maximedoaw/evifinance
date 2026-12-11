@@ -20,7 +20,7 @@ function SiteHeader() {
     >
       <div className="bg-brand">
         <Container className="flex min-h-[6rem] items-center justify-center py-2 sm:min-h-[7rem]">
-          <Link aria-label="EviFinance, accueil" className="inline-flex shrink-0" href="/">
+          <Link aria-label="Axe Capital, accueil" className="inline-flex shrink-0" href="/">
             <Image
               alt="Logo AxeCapital — L’information économique et financière de la Zone Franc africaine"
               className="h-auto w-[min(74vw,240px)] sm:w-[320px]"

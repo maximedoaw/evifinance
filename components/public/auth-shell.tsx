@@ -6,7 +6,7 @@ function AuthShell({ children }: { children: React.ReactNode }) {
       </main>
 
       <footer className="px-4 pb-5 text-center text-xs text-meta">
-        © Copyright EviFinance 2026. Tous droits réservés.
+        © Copyright Axe Capital 2026. Tous droits réservés.
       </footer>
     </div>
   );

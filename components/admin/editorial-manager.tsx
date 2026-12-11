@@ -73,7 +73,7 @@ const resourceInfo: Record<
 > = {
   articles: {
     title: "Articles",
-    description: "Rédigez, classez et publiez les articles EviFinance.",
+    description: "Rédigez, classez et publiez les articles Axe Capital.",
     noun: "article",
     icon: FileText,
   },
@@ -477,7 +477,7 @@ export function EditorialManager({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.15em] text-editorial-accent">
-            EviFinance · Administration
+            Axe Capital · Administration
           </p>
           <h1
             className="mt-1 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl"

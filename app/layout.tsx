@@ -22,8 +22,8 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Evifinance — L'information économique et financière de la zone franc africaine",
-    template: "%s | Evifinance",
+    default: "Axe Capital — L'information économique et financière de la zone franc africaine",
+    template: "%s | Axe Capital",
   },
   description:
     "L'actualité économique et financière du Cameroun et de l'Afrique centrale.",

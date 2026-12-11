@@ -1,4 +1,4 @@
-# Spécifications techniques : EviFinance
+# Spécifications techniques : Axe Capital
 
 Stack : **Next.js (App Router) · TypeScript · Tailwind CSS · Convex · Clerk**
 Durée : 10 jours ouvrés · Budget socle : 200 000 FCFA HT
@@ -62,7 +62,7 @@ Captures de la page d'accueil de la référence (dossier `ref/`). La capture 7 e
 ### Tokens (à confirmer par inspection DevTools au jour 1)
 
 - Police : géométrique type **Poppins** (`next/font/google`), titres en gras, titres de section en majuscules extra-gras.
-- Nouvelle charte EviFinance : bleu nuit `#102A43` dominant, ocre `#8B6412` et jaune doux `#D8B85A` en accents, rouge éditorial `#A53E43` réservé aux alertes, bleu secondaire `#557B96`, texte anthracite et dates grises.
+- Nouvelle charte Axe Capital : bleu nuit `#102A43` dominant, ocre `#8B6412` et jaune doux `#D8B85A` en accents, rouge éditorial `#A53E43` réservé aux alertes, bleu secondaire `#557B96`, texte anthracite et dates grises.
 - Dates : « Il y a 13 heures », initiales en capitales (`capitalize`).
 - Conteneur : environ 1775 px utiles sur écran 1920 px (marges ≈ 63 px) ; colonne latérale droite ≈ 420 px.
 - Cartes : coins arrondis, ombre légère, séparateurs verticaux fins.
@@ -74,10 +74,10 @@ Captures de la page d'accueil de la référence (dossier `ref/`). La capture 7 e
 3. **Barre de rubriques** (cap. 1) : liens horizontaux défilants avec flèche ; « À la une » en ocre ; masquée au défilement.
 4. **En-tête compact fixe** (cap. 2 à 7) : logo + navigation + boutons, sans fil ni barre de rubriques, avec **barre de progression ocre** sous l'en-tête qui s'allonge avec le défilement.
 5. **Héros** (cap. 1) : grand article à gauche (≈ 60 %) en image plein cadre, dégradé sombre, pastille blanche PREMIUM, rubrique en bandeau ocre, titre blanc, auteur + heure ; à droite liste verticale défilante (3 visibles) : vignette, pastille de rubrique, titre gras, icône horloge + heure ; flèche haut et points verticaux de navigation ; badge « E » sur les vignettes premium.
-6. **Bloc Magazine** (cap. 2) : pastille « MAGAZINE », couverture avec ombre et bandeau « Numéro double » éventuel, encadré gris clair (distribution par pays en 3 colonnes, ligne ocre « Version papier en kiosque à partir du… », contact commercial), puis « EviFinance Magazine international est disponible » + lien « cliquez ici ».
+6. **Bloc Magazine** (cap. 2) : pastille « MAGAZINE », couverture avec ombre et bandeau « Numéro double » éventuel, encadré gris clair (distribution par pays en 3 colonnes, ligne ocre « Version papier en kiosque à partir du… », contact commercial), puis « Axe Capital Magazine international est disponible » + lien « cliquez ici ».
 7. **ARTICLES RÉCENTS** (cap. 3) : titre ocre, filet, 4 titres de texte séparés par des filets verticaux.
 8. **Sections par rubrique** (cap. 3 à 6) : titre ocre en majuscules ; à gauche grande carte (image, pastille PREMIUM éventuelle, titre, chapô, heure) ; filet vertical ; à droite 3 cartes horizontales ombrées (image à gauche, titre, extrait tronqué, heure). Rubriques vues : Business et entreprises, Banques et finance, Politiques publiques, Nos classements.
-9. **Colonne latérale** (cap. 3 à 6), dans l'ordre : carte « ACTUELLEMENT EN KIOSQUE » (bandeau ocre + couverture) ; « Les plus lus » 1 à 10 (chiffres bleu secondaire, titre gras tronqué, date) ; carte réseaux (4 icônes rondes : Facebook, X, LinkedIn, Instagram) ; carte newsletter (enveloppe, « Newsletter EviFinance », champ e-mail, bouton « S'inscrire », « Analyses exclusives • Décisions économiques • Afrique centrale »).
+9. **Colonne latérale** (cap. 3 à 6), dans l'ordre : carte « ACTUELLEMENT EN KIOSQUE » (bandeau ocre + couverture) ; « Les plus lus » 1 à 10 (chiffres bleu secondaire, titre gras tronqué, date) ; carte réseaux (4 icônes rondes : Facebook, X, LinkedIn, Instagram) ; carte newsletter (enveloppe, « Newsletter Axe Capital », champ e-mail, bouton « S'inscrire », « Analyses exclusives • Décisions économiques • Afrique centrale »).
 10. **Pied de page** (cap. 8) : fond gris foncé ; colonne 1 logo blanc + 4 icônes rondes blanches + bouton JE M'ABONNE ; 6 colonnes (ACCUEIL, MARCHÉ, GESTION FINANCIÈRE, ABONNEMENTS, SERVICES, LA RÉDACTION, liens listés à l'étape 6) ; carte blanche arrondie avec champ e-mail et bouton « S'inscrire à la newsletter ».
 11. **Bouton retour en haut** (cap. 1 à 8) : carré ocre arrondi, fixe en bas à droite.
 
@@ -165,7 +165,7 @@ Créer `convex/schema.ts`. Clerk gère les identifiants et sessions; Convex cons
 - [ ] `payments` : `depositId` (UUID), `userId`, `planId`, `amount`, `currency`, `provider`, `phoneMasked`, `status`, `failureCode`, `raw`, dates
 - [ ] `userSessions` (appareils) : `userId`, `sessionId`, `device`, `lastSeen`
 - [ ] `newsletterSubscribers`, `contactMessages` (catégorie, e-mail, téléphone, numéro d'abonnement, sujet, message, traité)
-- [ ] Seed des rubriques : À la une, Business et entreprises, Banques et finance, Politiques publiques, Nos classements, Mine et énergie, Conjoncture, Opinions, Personnalité EviFinance de l'année, Cameroun présidentielle, Agro-industrie, IMMO, Énergie, Consommation
+- [ ] Seed des rubriques : À la une, Business et entreprises, Banques et finance, Politiques publiques, Nos classements, Mine et énergie, Conjoncture, Opinions, Personnalité Axe Capital de l'année, Cameroun présidentielle, Agro-industrie, IMMO, Énergie, Consommation
 - [ ] Index : `by_slug`, `by_status_publishedAt`, `by_category`, `by_author`, `by_depositId`, `by_user`, `by_status_end`, `search_title` (search index sur titre + chapô)
 
 **Terminé quand :** `convex dev` pousse le schéma sans erreur.

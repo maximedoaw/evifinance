@@ -169,11 +169,11 @@ function ArticleSidebar() {
   return (
     <aside aria-label="À découvrir" className="space-y-7 lg:pt-24">
       <section className="editorial-card overflow-hidden p-3.5">
-        <h2 className="rounded-lg bg-editorial-accent px-4 py-3 text-center text-sm font-extrabold uppercase text-white">
+        <h2 className="rounded-lg bg-editorial-accent px-4 py-3 text-center text-sm font-extrabold uppercase text-brand">
           Actuellement en kiosque
         </h2>
         <div className="mx-auto mt-3 w-[72%]">
-          <div className="relative aspect-[0.72] overflow-hidden rounded-md bg-[linear-gradient(160deg,#7dd3fc_0%,#0369a1_42%,#0b1f3a_68%,#c2410c_100%)] p-4 text-white shadow-xl">
+          <div className="relative aspect-[0.72] overflow-hidden rounded-md bg-[linear-gradient(160deg,#7dd3fc_0%,#0369a1_42%,#0b1f3a_68%,#FF6B00_100%)] p-4 text-white shadow-xl">
             <p className="text-[8px] font-semibold uppercase tracking-[0.24em]">
               Le magazine
             </p>
@@ -215,7 +215,7 @@ function ArticleSidebar() {
 
       <section className="editorial-card p-5 text-center sm:p-6">
         <Mail className="mx-auto h-7 w-7 text-editorial-accent" />
-        <h2 className="mt-3 text-base font-bold text-ink">Newsletter EviFinance</h2>
+        <h2 className="mt-3 text-base font-bold text-ink">Newsletter Axe Capital</h2>
         <p className="mt-2 text-sm leading-relaxed text-meta">
           Recevez notre briefing économique quotidien directement dans votre
           boîte mail.
@@ -232,7 +232,7 @@ function BackToTop() {
   return (
     <a
       aria-label="Retour en haut de page"
-      className="fixed bottom-5 right-5 z-30 flex h-12 w-12 items-center justify-center rounded-xl bg-editorial-accent text-white shadow-lg transition-transform hover:-translate-y-1 hover:bg-brand sm:bottom-7 sm:right-7"
+      className="fixed bottom-5 right-5 z-30 flex h-12 w-12 items-center justify-center rounded-xl bg-editorial-accent text-brand shadow-lg transition-transform hover:-translate-y-1 hover:bg-brand hover:text-white sm:bottom-7 sm:right-7"
       href="#top"
     >
       <ArrowUp className="h-6 w-6" />

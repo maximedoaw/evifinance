@@ -18,14 +18,11 @@ import { SectionTitle } from "@/components/public/section-title";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  categoryThemes,
   DEFAULT_CATEGORIES,
-  getCategoryTheme,
   slugify,
 } from "@/lib/categories";
 
 const heroLead = {
-  category: "Banque / Bourses / Assurances",
   date: "Il y a 9 heures",
   excerpt:
     "Le juge a estimé que ce compte, utilisé pour financer les activités diplomatiques du Cameroun en France, bénéficiait de l’immunité d’exécution.",
@@ -38,7 +35,6 @@ const heroLead = {
 
 const heroBriefs = [
   {
-    category: "Business",
     date: "Il y a 13 heures",
     href: "/la-fortune-daliko-dangote-bondit-de-75-a-683-milliards-usd-apres-lintroduction-en-bourse-de-sa-raffinerie",
     isPremium: true,
@@ -47,7 +43,6 @@ const heroBriefs = [
     visual: "business" as const,
   },
   {
-    category: "Agro-industrie",
     date: "Il y a 13 heures",
     href: "/tiger-brands-chococam",
     isPremium: true,
@@ -56,7 +51,6 @@ const heroBriefs = [
     visual: "business" as const,
   },
   {
-    category: "Business",
     date: "Il y a 14 heures",
     href: "/canal-plus-afrique",
     title:
@@ -137,7 +131,7 @@ export default function Home() {
 function Brand({ inverse = false }: { inverse?: boolean }) {
   return (
     <Link
-      aria-label="EviFinance, accueil"
+      aria-label="Axe Capital, accueil"
       className={`inline-flex items-center text-[1.8rem] font-extrabold leading-none tracking-[-0.09em] sm:text-[2rem] ${
         inverse ? "text-white" : "text-ink"
       }`}
@@ -192,14 +186,12 @@ function HeroSection() {
 }
 
 function HeroBrief({
-  category,
   date,
   href,
   isPremium = false,
   title,
   visual = "business",
 }: {
-  category: string;
   date: string;
   href: string;
   isPremium?: boolean;
@@ -211,20 +203,12 @@ function HeroBrief({
       <div className="relative min-h-32 overflow-hidden sm:aspect-[1.8] sm:min-h-0 lg:aspect-auto">
         <ArticleArtwork feature={false} visual={visual} />
         {isPremium && (
-          <span className="absolute left-2 top-2 z-10 rounded bg-editorial-accent px-1.5 py-0.5 text-[9px] font-extrabold text-white">
+          <span className="absolute left-2 top-2 z-10 rounded bg-editorial-accent px-1.5 py-0.5 text-[9px] font-extrabold text-brand">
             E
           </span>
         )}
       </div>
       <div className="flex min-w-0 flex-col items-start p-3 sm:p-3.5">
-        <Badge
-          className={`mb-2 max-w-full truncate text-[9px] ${
-            categoryThemes[getCategoryTheme(category)].badge
-          }`}
-          variant="category"
-        >
-          {category}
-        </Badge>
         <h2 className="line-clamp-3 text-sm font-bold leading-snug text-ink transition-colors group-hover:text-editorial-accent sm:text-[15px] lg:text-sm">
           <Link href={href}>{title}</Link>
         </h2>
@@ -246,7 +230,7 @@ function MagazineShowcase() {
       <div className="mx-auto grid max-w-5xl items-center gap-8 sm:grid-cols-[minmax(210px,0.7fr)_minmax(0,1.3fr)] sm:gap-12">
         <div className="relative mx-auto w-full max-w-[250px]">
           <MagazineCover />
-          <span className="absolute -right-4 top-4 rotate-12 rounded-md bg-editorial-accent px-3 py-1.5 text-[10px] font-extrabold uppercase text-white shadow-lg">
+          <span className="absolute -right-4 top-4 rotate-12 rounded-md bg-editorial-accent px-3 py-1.5 text-[10px] font-extrabold uppercase text-brand shadow-lg">
             Numéro double
           </span>
         </div>
@@ -256,7 +240,7 @@ function MagazineShowcase() {
           </Badge>
           <div className="rounded-lg border border-border bg-white p-4 shadow-sm sm:p-5">
             <p className="text-sm leading-relaxed text-foreground/80">
-              Édité par EviFinance SRL, EviFinance Magazine est distribué en kiosque
+              Édité par Axe Capital SRL, Axe Capital Magazine est distribué en kiosque
               par France Messagerie dans les pays suivants :
             </p>
             <div className="mt-4 grid grid-cols-2 gap-3 border-b border-border pb-4 text-xs leading-relaxed sm:grid-cols-3">
@@ -281,18 +265,18 @@ function MagazineShowcase() {
               Version papier en kiosque à partir du 10 octobre 2026
             </p>
             <p className="mt-2 text-xs leading-relaxed text-meta">
-              Contact commercial : EviFinance SRL, 523 Avenue Louise, 1050
+              Contact commercial : Axe Capital SRL, 523 Avenue Louise, 1050
               Ixelles, Belgique ·{" "}
               <a
                 className="font-semibold text-cyan hover:underline"
-                href="mailto:contact@evifinance.net"
+                href="mailto:contact@Axe Capital.net"
               >
-                contact@evifinance.net
+                contact@Axe Capital.net
               </a>
             </p>
           </div>
           <p className="text-sm font-semibold text-ink">
-            EviFinance Magazine international est disponible.{" "}
+            Axe Capital Magazine international est disponible.{" "}
             <Link
               className="font-bold text-editorial-accent underline underline-offset-2"
               href="/catalog/magazines"
@@ -308,7 +292,7 @@ function MagazineShowcase() {
 
 function MagazineCover() {
   return (
-    <div className="relative aspect-[0.72] overflow-hidden rounded-md bg-[linear-gradient(160deg,#7dd3fc_0%,#0369a1_42%,#0b1f3a_68%,#c2410c_100%)] p-4 text-white shadow-xl ring-1 ring-black/10">
+    <div className="relative aspect-[0.72] overflow-hidden rounded-md bg-[linear-gradient(160deg,#7dd3fc_0%,#0369a1_42%,#0b1f3a_68%,#FF6B00_100%)] p-4 text-white shadow-xl ring-1 ring-black/10">
       <div className="absolute inset-x-0 top-0 h-2 bg-editorial-accent" />
       <p className="relative text-[8px] font-semibold uppercase tracking-[0.24em]">
         Le magazine
@@ -372,18 +356,18 @@ function HomeSidebar() {
 function KioskCard() {
   return (
     <section className="editorial-card overflow-hidden p-3.5">
-      <h2 className="rounded-lg bg-editorial-accent px-4 py-3 text-center text-sm font-extrabold uppercase leading-snug text-white">
+      <h2 className="rounded-lg bg-editorial-accent px-4 py-3 text-center text-sm font-extrabold uppercase leading-snug text-brand">
         Actuellement en kiosque
       </h2>
       <Link
-        aria-label="Découvrir le dernier numéro du magazine EviFinance"
+        aria-label="Découvrir le dernier numéro du magazine Axe Capital"
         className="mx-auto mt-3 block w-[76%] transition-transform hover:-translate-y-1"
         href="/catalog/magazines"
       >
         <MagazineCover />
       </Link>
       <p className="px-2 pb-1 pt-3 text-center text-xs font-semibold leading-relaxed text-ink">
-        Le nouveau numéro d’EviFinance
+        Le nouveau numéro d’Axe Capital
       </p>
     </section>
   );
@@ -458,7 +442,7 @@ function NewsletterCard() {
   return (
     <section className="editorial-card p-5 text-center sm:p-6">
       <Mail className="mx-auto h-7 w-7 text-editorial-accent" />
-      <h2 className="mt-3 text-base font-bold text-ink">Newsletter EviFinance</h2>
+      <h2 className="mt-3 text-base font-bold text-ink">Newsletter Axe Capital</h2>
       <p className="mt-2 text-sm leading-relaxed text-meta">
         Recevez notre briefing économique quotidien directement dans votre boîte
         mail.
@@ -482,7 +466,7 @@ function SiteFooter() {
             <Brand inverse />
             <SocialCard inverse />
             <Button
-              className="mt-5 h-10 bg-editorial-accent px-5 font-extrabold uppercase text-white hover:bg-editorial-accent/90"
+              className="mt-5 h-10 bg-editorial-accent px-5 font-extrabold uppercase text-brand hover:bg-editorial-accent/90"
               nativeButton={false}
               render={<Link href="/offers" />}
             >
@@ -524,7 +508,7 @@ function SiteFooter() {
           />
         </div>
         <p className="mt-6 text-center text-xs text-white/60">
-          © 2026 EviFinance. Tous droits réservés.
+          © 2026 Axe Capital. Tous droits réservés.
         </p>
       </Container>
     </footer>
@@ -559,7 +543,7 @@ function BackToTop() {
   return (
     <a
       aria-label="Retour en haut de page"
-      className="fixed bottom-5 right-5 z-30 flex h-12 w-12 items-center justify-center rounded-xl bg-editorial-accent text-white shadow-lg transition-transform hover:-translate-y-1 hover:bg-brand sm:bottom-7 sm:right-7"
+      className="fixed bottom-5 right-5 z-30 flex h-12 w-12 items-center justify-center rounded-xl bg-editorial-accent text-brand shadow-lg transition-transform hover:-translate-y-1 hover:bg-brand hover:text-white sm:bottom-7 sm:right-7"
       href="#top"
     >
       <ArrowUp className="h-6 w-6" />

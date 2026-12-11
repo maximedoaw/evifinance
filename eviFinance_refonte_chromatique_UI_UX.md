@@ -1,6 +1,6 @@
-# Recommandations UI/UX --- Refonte chromatique d'EviFinance
+# Recommandations UI/UX --- Refonte chromatique d'Axe Capital
 
-> **Objectif :** enrichir l'identité visuelle du site EviFinance sans
+> **Objectif :** enrichir l'identité visuelle du site Axe Capital sans
 > dégrader sa crédibilité de média financier. Cette proposition sert de
 > document de travail modifiable par une autre IA ou par l'équipe
 > produit.
@@ -43,7 +43,7 @@ Créer une identité qui combine :
 
 ### Principes directeurs
 
-1.  Le bleu marine reste la couleur institutionnelle d'EviFinance.
+1.  Le bleu marine reste la couleur institutionnelle d'Axe Capital.
 2.  L'orange reste la couleur distinctive de la marque et l'accent
     principal.
 3.  Les autres couleurs servent à différencier les rubriques.
@@ -67,7 +67,7 @@ L'objectif n'est pas de rendre chaque composant coloré. Il est de donner
                                                         éléments de
                                                         marque
 
-  Accent de marque  Orange EviFinance `#E85D04`         CTA, éléments
+  Accent de marque  Orange Axe Capital `#E85D04`         CTA, éléments
                                                         actifs, accents
                                                         éditoriaux
   -----------------------------------------------------------------------
@@ -158,11 +158,11 @@ Conserver une navigation principalement blanche et sobre.
   --------------------------- -----------------------
   Fond de navigation          Blanc
   Texte des menus             Bleu institutionnel
-  Menu actif                  Orange EviFinance
+  Menu actif                  Orange Axe Capital
   Indicateur du menu actif    Petit trait orange
-  Bouton « Je m'abonne »      Orange EviFinance
+  Bouton « Je m'abonne »      Orange Axe Capital
   Bouton « Je me connecte »   Bleu institutionnel
-  Icône de recherche          Orange EviFinance
+  Icône de recherche          Orange Axe Capital
   Bordure inférieure          `#E2E8F0`
 
 Ne pas attribuer une couleur différente à chaque élément du menu. La
@@ -387,7 +387,7 @@ Tu peux utiliser le texte suivant comme consigne de travail :
 > Agis comme un Senior UI/UX Designer et un Senior Frontend Developer
 > spécialisé dans les médias numériques et les plateformes éditoriales.
 >
-> Analyse l'interface EviFinance existante et applique progressivement
+> Analyse l'interface Axe Capital existante et applique progressivement
 > le système chromatique défini dans ce document.
 >
 > **Contraintes impératives :** - Préserve la structure, les
@@ -409,11 +409,11 @@ Tu peux utiliser le texte suivant comme consigne de travail :
 >
 > Le résultat attendu est une interface plus vivante, plus identifiable
 > et plus riche visuellement, tout en conservant la crédibilité et la
-> lisibilité d'EviFinance.
+> lisibilité d'Axe Capital.
 
 ## 9. Vision finale
 
-EviFinance doit conserver son sérieux financier tout en devenant
+Axe Capital doit conserver son sérieux financier tout en devenant
 visuellement plus vivant.
 
 La logique fondamentale du système est la suivante :

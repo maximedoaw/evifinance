@@ -10,11 +10,9 @@ import {
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { categoryThemes, getCategoryTheme } from "@/lib/categories";
 import { cn } from "@/lib/utils";
 
 type ArticleCardProps = {
-  category: string;
   date?: string;
   excerpt?: string;
   href: string;
@@ -32,7 +30,7 @@ const artworkStyles = {
   business: {
     Icon: Building2,
     background:
-      "bg-[radial-gradient(ellipse_at_72%_28%,rgba(251,146,60,0.42),transparent_32%),linear-gradient(135deg,#0b1f3a,#0369a1_58%,#fb923c)]",
+      "bg-[radial-gradient(ellipse_at_72%_28%,rgba(255,107,0,0.42),transparent_32%),linear-gradient(135deg,#0b1f3a,#0369a1_58%,#FF6B00)]",
   },
   finance: {
     Icon: Banknote,
@@ -42,7 +40,7 @@ const artworkStyles = {
   government: {
     Icon: Landmark,
     background:
-      "bg-[radial-gradient(ellipse_at_74%_26%,rgba(251,146,60,0.42),transparent_31%),linear-gradient(135deg,#0b1f3a,#17324f_54%,#fb923c)]",
+      "bg-[radial-gradient(ellipse_at_74%_26%,rgba(255,107,0,0.42),transparent_31%),linear-gradient(135deg,#0b1f3a,#17324f_54%,#FF6B00)]",
   },
   technology: {
     Icon: Cpu,
@@ -52,17 +50,16 @@ const artworkStyles = {
   energy: {
     Icon: RadioTower,
     background:
-      "bg-[radial-gradient(ellipse_at_72%_24%,rgba(251,146,60,0.48),transparent_31%),linear-gradient(135deg,#0b1f3a,#0369a1_55%,#fb923c)]",
+      "bg-[radial-gradient(ellipse_at_72%_24%,rgba(255,107,0,0.48),transparent_31%),linear-gradient(135deg,#0b1f3a,#0369a1_55%,#FF6B00)]",
   },
   ranking: {
     Icon: TrendingUp,
     background:
-      "bg-[radial-gradient(ellipse_at_72%_25%,rgba(251,146,60,0.42),transparent_31%),linear-gradient(135deg,#0b1f3a,#17324f_54%,#fb923c)]",
+      "bg-[radial-gradient(ellipse_at_72%_25%,rgba(255,107,0,0.42),transparent_31%),linear-gradient(135deg,#0b1f3a,#17324f_54%,#FF6B00)]",
   },
 } as const;
 
 function ArticleCard({
-  category,
   date,
   excerpt,
   href,
@@ -134,15 +131,6 @@ function ArticleCard({
           isCompact && "p-0"
         )}
       >
-        <Badge
-          className={cn(
-            "uppercase",
-            categoryThemes[getCategoryTheme(category)].badge
-          )}
-          variant="category"
-        >
-          {category}
-        </Badge>
         <h3
           className={cn(
             "font-bold leading-snug tracking-[-0.025em] text-ink",
@@ -215,7 +203,7 @@ export function ArticleArtwork({
       />
       {!feature && (
         <span className="absolute bottom-4 left-4 text-[10px] font-semibold uppercase tracking-[0.22em] text-white/80">
-          EviFinance · Actualité
+          Axe Capital · Actualité
         </span>
       )}
     </div>

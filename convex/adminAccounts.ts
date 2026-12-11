@@ -1,12 +1,6 @@
-import { getCurrentAppUser } from "./auth";
+import { requireAdmin } from "./adminAuth";
 import { authComponent } from "./betterAuth/auth";
-import { env } from "./_generated/server";
-import {
-  mutation,
-  query,
-  type MutationCtx,
-  type QueryCtx,
-} from "./_generated/server";
+import { mutation, query } from "./_generated/server";
 import {
   paginationOptsValidator,
   paginationResultValidator,
@@ -70,22 +64,6 @@ const subscriptionRow = v.object({
   ),
   updatedAt: v.number(),
 });
-
-const requireAdmin = async (ctx: QueryCtx | MutationCtx) => {
-  const adminEmail = env.ADMIN_EMAIL.trim().toLowerCase();
-  const user = await getCurrentAppUser(ctx);
-
-  if (
-    !adminEmail ||
-    !user ||
-    user.identity.emailVerified !== true ||
-    user.identity.email?.trim().toLowerCase() !== adminEmail
-  ) {
-    throw new ConvexError("Forbidden");
-  }
-
-  return user;
-};
 
 const normalizeRoleKey = (key: string) =>
   key

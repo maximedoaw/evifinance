@@ -5,7 +5,7 @@ import { AuthShell } from "@/components/public/auth-shell";
 
 export const metadata: Metadata = {
   title: "Connexion",
-  description: "Connectez-vous à votre compte EviFinance.",
+  description: "Connectez-vous à votre compte Axe Capital.",
 };
 
 export default function LoginPage() {

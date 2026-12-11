@@ -11,7 +11,7 @@ function getSafeRedirect(redirectTo: string | null) {
   }
 
   try {
-    const baseUrl = "https://evifinance.invalid";
+    const baseUrl = "https://Axe Capital.invalid";
     const destination = new URL(redirectTo, baseUrl);
     if (destination.origin === baseUrl) {
       return `${destination.pathname}${destination.search}${destination.hash}`;

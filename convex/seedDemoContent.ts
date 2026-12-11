@@ -435,7 +435,7 @@ export const seed = internalMutation({
           "Note de démonstration : cet article est entièrement fictif et ne décrit aucun événement réel.",
           angle,
           "Cette hypothèse permet d’illustrer les questions économiques et les choix de gestion qui pourraient se poser dans un tel contexte. Les éléments présentés ne correspondent à aucune entreprise, décision ni donnée réelle.",
-          "Ce contenu sert uniquement à tester l’affichage éditorial EviFinance. Il ne constitue ni une information d’actualité, ni une prévision, ni un conseil en investissement.",
+          "Ce contenu sert uniquement à tester l’affichage éditorial Axe Capital. Il ne constitue ni une information d’actualité, ni une prévision, ni un conseil en investissement.",
         ].join("\n\n");
         const publishedAt = now - articleIndex * 60 * 60 * 1000;
 
@@ -446,7 +446,7 @@ export const seed = internalMutation({
           excerpt: fictionalExcerpt,
           content,
           categoryId: category._id,
-          authorId: "evifinance-demo",
+          authorId: "Axe Capital-demo",
           status: "published",
           isPremium: index % 2 === 1,
           isFeatured: false,

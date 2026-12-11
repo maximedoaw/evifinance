@@ -81,7 +81,7 @@ export function AdminDashboard() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-editorial-accent">
-            EviFinance · Back-office
+            Axe Capital · Back-office
           </p>
           <h1
             className="mt-2 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl"
@@ -99,7 +99,7 @@ export function AdminDashboard() {
       <section className="mt-6 rounded-xl bg-brand p-5 text-white sm:p-7">
         <p className="text-sm font-semibold text-gold">Centre de gestion</p>
         <h2 className="mt-2 max-w-2xl text-2xl font-extrabold sm:text-3xl">
-          Pilotez les contenus et données EviFinance.
+          Pilotez les contenus et données Axe Capital.
         </h2>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-white/75">
           Choisissez un domaine pour consulter ses données en temps réel,

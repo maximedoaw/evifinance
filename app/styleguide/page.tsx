@@ -16,7 +16,6 @@ export const metadata: Metadata = {
 };
 
 const sampleArticle = {
-  category: "Business et entreprises",
   date: "Il y a 13 heures",
   excerpt:
     "Le groupe poursuit son développement et annonce de nouveaux investissements dans la région.",
@@ -28,7 +27,7 @@ const sampleArticle = {
 
 const swatches = [
   { name: "Bleu nuit", value: "#0B1F3A", className: "bg-brand" },
-  { name: "Orange", value: "#C2410C", className: "bg-editorial-accent" },
+  { name: "Orange", value: "#FF6B00", className: "bg-editorial-accent" },
   { name: "Bleu ciel", value: "#0369A1", className: "bg-cyan" },
 ];
 
@@ -38,10 +37,10 @@ export default function StyleguidePage() {
       <Container className="space-y-12">
         <header className="border-b border-border pb-8">
           <p className="mb-3 text-sm font-semibold uppercase tracking-[0.16em] text-editorial-accent">
-            EviFinance · Design system
+            Axe Capital · Design system
           </p>
           <h1 className="max-w-3xl text-3xl font-extrabold tracking-tight text-ink sm:text-5xl">
-            Styleguide — palette EviFinance
+            Styleguide — palette Axe Capital
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-meta">
             Tokens et composants éditoriaux de base, inspirés des captures de
@@ -75,7 +74,7 @@ export default function StyleguidePage() {
               L’économie en mouvement
             </p>
             <p className="max-w-3xl text-base leading-relaxed text-ink sm:text-lg">
-              EviFinance décrypte l’actualité économique et financière du
+              Axe Capital décrypte l’actualité économique et financière du
               Cameroun et de l’Afrique centrale.
             </p>
             <p className="text-sm font-medium uppercase tracking-wide text-meta">

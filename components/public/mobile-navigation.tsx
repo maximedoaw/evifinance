@@ -33,7 +33,7 @@ export function MobileNavigation() {
         id="mobile-navigation-menu"
       >
         <Link
-          className="mb-2 block rounded-lg bg-editorial-accent px-4 py-3 text-sm font-bold uppercase text-white"
+          className="mb-2 block rounded-lg bg-editorial-accent px-4 py-3 text-sm font-bold uppercase text-brand"
           href="/offers"
           onClick={closeMenu}
         >

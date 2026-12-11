@@ -8,10 +8,12 @@ import {
   ArrowLeft,
   BookOpen,
   FileText,
+  Image as ImageIcon,
   LayoutDashboard,
   Megaphone,
   Tags,
   UsersRound,
+  Video,
 } from "lucide-react";
 import { useQuery } from "convex/react";
 
@@ -24,6 +26,8 @@ const editorialLinks = [
   { label: "Tags", href: "/admin/editorial/tags", icon: Tags },
   { label: "Pages", href: "/admin/editorial/pages", icon: BookOpen },
   { label: "Brèves", href: "/admin/editorial/breaking-news", icon: Megaphone },
+  { label: "Vidéos YouTube", href: "/admin/videos", icon: Video },
+  { label: "Publicités", href: "/admin/advertisements", icon: ImageIcon },
   { label: "Profils, rôles & abonnements", href: "/admin/accounts", icon: UsersRound },
 ];
 
