@@ -6,7 +6,6 @@ import { useQuery } from "convex/react";
 import { ChevronDown } from "lucide-react";
 
 import { ArticleCard } from "@/components/public/article-card";
-import { HomeVideosSection } from "@/components/public/home-videos-section";
 import { SectionTitle } from "@/components/public/section-title";
 import { Button } from "@/components/ui/button";
 import { api } from "@/convex/_generated/api";
@@ -114,17 +113,6 @@ export function HomeCategorySections() {
           </Button>
         </div>
       )}
-      <HomeVideosSection
-        className={
-          SECTION_PALETTES[visibleSections.length % SECTION_PALETTES.length]
-            .background
-        }
-        embedded
-        titleClassName={
-          SECTION_PALETTES[visibleSections.length % SECTION_PALETTES.length]
-            .title
-        }
-      />
     </div>
   );
 }

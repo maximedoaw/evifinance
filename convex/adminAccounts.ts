@@ -1,6 +1,7 @@
 import { requireAdmin } from "./adminAuth";
 import { authComponent } from "./betterAuth/auth";
-import { mutation, query } from "./_generated/server";
+import { internal } from "./_generated/api";
+import { internalMutation, mutation, query } from "./_generated/server";
 import {
   paginationOptsValidator,
   paginationResultValidator,
@@ -35,6 +36,7 @@ const profileRow = v.object({
   name: v.string(),
   status: profileStatus,
   membershipTier,
+  membershipTierExpiresAt: v.union(v.number(), v.null()),
   createdAt: v.number(),
   roles: v.array(assignedRole),
 });
@@ -113,6 +115,7 @@ export const listProfiles = query({
           name: profile.name || authUser?.name || "Profil sans nom",
           status: profile.status,
           membershipTier: profile.membershipTier ?? "free",
+          membershipTierExpiresAt: profile.membershipTierExpiresAt ?? null,
           createdAt: profile.createdAt,
           roles: roles.filter((role) => role !== null),
         };
@@ -216,6 +219,7 @@ export const updateProfileAccess = mutation({
     profileId: v.id("profiles"),
     status: profileStatus,
     membershipTier,
+    membershipTierExpiresAt: v.union(v.number(), v.null()),
     roleIds: v.array(v.id("roles")),
   },
   returns: v.null(),
@@ -225,11 +229,35 @@ export const updateProfileAccess = mutation({
     if (!profile) {
       throw new ConvexError("Profil introuvable.");
     }
+    const now = Date.now();
+    const membershipTierExpiresAt =
+      args.membershipTier === "premium"
+        ? args.membershipTierExpiresAt
+        : null;
+    if (
+      args.membershipTier === "premium" &&
+      (membershipTierExpiresAt === null || membershipTierExpiresAt <= now)
+    ) {
+      throw new ConvexError(
+        "Choisissez une date de fin future pour l’offre Premium.",
+      );
+    }
     await ctx.db.patch(profile._id, {
       status: args.status,
       membershipTier: args.membershipTier,
-      updatedAt: Date.now(),
+      membershipTierExpiresAt: membershipTierExpiresAt ?? undefined,
+      updatedAt: now,
     });
+    if (membershipTierExpiresAt !== null) {
+      await ctx.scheduler.runAt(
+        membershipTierExpiresAt,
+        internal.adminAccounts.expirePremiumAccess,
+        {
+          profileId: profile._id,
+          expiresAt: membershipTierExpiresAt,
+        },
+      );
+    }
     const roleIds = [...new Set(args.roleIds)];
     if (roleIds.length > 20) {
       throw new ConvexError("Un profil ne peut pas recevoir plus de 20 rôles.");
@@ -261,6 +289,41 @@ export const updateProfileAccess = mutation({
         });
       }
     }
+    return null;
+  },
+});
+
+export const expirePremiumAccess = internalMutation({
+  args: {
+    profileId: v.id("profiles"),
+    expiresAt: v.number(),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const profile = await ctx.db.get(args.profileId);
+    if (
+      !profile ||
+      profile.membershipTier !== "premium" ||
+      profile.membershipTierExpiresAt !== args.expiresAt
+    ) {
+      return null;
+    }
+
+    const now = Date.now();
+    if (args.expiresAt > now) {
+      await ctx.scheduler.runAt(
+        args.expiresAt,
+        internal.adminAccounts.expirePremiumAccess,
+        args,
+      );
+      return null;
+    }
+
+    await ctx.db.patch(profile._id, {
+      membershipTier: "free",
+      membershipTierExpiresAt: undefined,
+      updatedAt: now,
+    });
     return null;
   },
 });

@@ -54,6 +54,7 @@ const schema = defineSchema({
     membershipTier: v.optional(
       v.union(v.literal("free"), v.literal("premium")),
     ),
+    membershipTierExpiresAt: v.optional(v.number()),
     createdAt: v.number(),
     updatedAt: v.number(),
   })

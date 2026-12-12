@@ -13,6 +13,7 @@ import {
 import { CategoryNavigation } from "@/components/public/category-navigation";
 import { Container } from "@/components/public/container";
 import { HomeCategorySections } from "@/components/public/home-category-sections";
+import { HomeVideosSection } from "@/components/public/home-videos-section";
 import { NewsletterForm } from "@/components/public/newsletter-form";
 import { SectionTitle } from "@/components/public/section-title";
 import { Badge } from "@/components/ui/badge";
@@ -122,6 +123,7 @@ export default function Home() {
         </div>
       </Container>
 
+      <HomeVideosSection className="bg-[#dfe8f1]" embedded />
       <SiteFooter />
       <BackToTop />
     </main>

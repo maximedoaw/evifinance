@@ -1,10 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useState } from "react";
 import YouTube, { type YouTubeProps } from "react-youtube";
 import { usePaginatedQuery } from "convex/react";
-import { ArrowUpRight, ChevronLeft, ChevronRight, LoaderCircle } from "lucide-react";
+import {
+  ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
+  LoaderCircle,
+  Play,
+} from "lucide-react";
 
 import { Container } from "@/components/public/container";
 import { Button } from "@/components/ui/button";
@@ -126,7 +133,8 @@ export function HomeVideosSection({
                 lightSurface ? "text-meta" : "text-white/70"
               }`}
             >
-              Retrouvez les dernières vidéos de la rédaction.
+              Interviews, reportages et décryptages pour suivre les grandes
+              actualités économiques du continent.
             </p>
           </div>
           <div className="flex items-center justify-between gap-3 sm:justify-end">
@@ -226,6 +234,50 @@ export function HomeVideosSection({
               <ArrowUpRight aria-hidden="true" className="size-4" />
             </a>
           </div>
+        </div>
+
+        <div className="mt-7 border-t border-border/70 pt-5">
+          <h3 className="mb-3 text-xs font-extrabold uppercase tracking-[0.14em] text-brand">
+            À la une de la chaîne
+          </h3>
+          <ul
+            aria-label="Vidéos récentes d’AxeCapital TV"
+            className="-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-3"
+          >
+            {results.map((item, index) => (
+              <li className="w-40 shrink-0 snap-start sm:w-44 lg:w-48" key={item._id}>
+                <button
+                  aria-label={`Lire la vidéo : ${item.title}`}
+                  aria-pressed={index === currentIndex}
+                  className={`group w-full overflow-hidden rounded-xl border bg-white text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-editorial-accent ${
+                    index === currentIndex
+                      ? "border-editorial-accent ring-2 ring-editorial-accent/30"
+                      : "border-border"
+                  }`}
+                  onClick={() => setActiveIndex(index)}
+                  type="button"
+                >
+                  <span className="relative block aspect-video overflow-hidden bg-brand">
+                    <Image
+                      alt=""
+                      className="object-cover transition-transform duration-300 group-hover:scale-105"
+                      fill
+                      sizes="(min-width: 1024px) 192px, (min-width: 640px) 176px, 160px"
+                      src={`https://img.youtube.com/vi/${item.videoId}/hqdefault.jpg`}
+                    />
+                    <span className="absolute inset-0 flex items-center justify-center bg-brand/20">
+                      <span className="flex size-9 items-center justify-center rounded-full border border-white/80 bg-brand/75 text-white">
+                        <Play aria-hidden="true" className="size-4 fill-current" />
+                      </span>
+                    </span>
+                  </span>
+                  <span className="line-clamp-2 min-h-11 px-3 py-2 text-xs font-bold leading-snug text-ink">
+                    {item.title}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
       </Container>
     </section>

@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, usePaginatedQuery, useQuery } from "convex/react";
 import {
+  CalendarDays,
   CreditCard,
   LoaderCircle,
   Pencil,
@@ -13,15 +14,23 @@ import {
   UsersRound,
 } from "lucide-react";
 import type { FunctionReturnType } from "convex/server";
+import { addMonths, endOfDay, format } from "date-fns";
+import { fr } from "date-fns/locale";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
 import {
   Dialog,
   DialogContent,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import {
@@ -42,6 +51,7 @@ type SubscriptionRow = FunctionReturnType<
 type RoleOption = FunctionReturnType<
   typeof api.adminAccounts.listRoleOptions
 >[number];
+type MembershipPeriod = "1" | "2" | "3" | "6" | "12" | "24" | "custom" | "";
 
 const tabs: { id: AccountTab; label: string; icon: typeof UsersRound }[] = [
   { id: "profiles", label: "Profils", icon: UsersRound },
@@ -65,6 +75,8 @@ export function AccountsManager() {
     profile: ProfileRow;
     status: ProfileRow["status"];
     membershipTier: ProfileRow["membershipTier"];
+    membershipTierExpiresAt: number | null;
+    membershipPeriod: MembershipPeriod;
     roleIds: Id<"roles">[];
   } | null>(null);
   const [roleEditor, setRoleEditor] = useState<RoleRow | null | undefined>(
@@ -164,10 +176,20 @@ export function AccountsManager() {
 
   function openProfileEditor(profile: ProfileRow) {
     setErrorMessage(null);
+    const membershipTier = profile.membershipTier;
+    const membershipTierExpiresAt =
+      profile.membershipTierExpiresAt ??
+      (membershipTier === "free" ? getMembershipEndDate(1) : null);
     setProfileEditor({
       profile,
       status: profile.status,
-      membershipTier: profile.membershipTier,
+      membershipTier,
+      membershipTierExpiresAt,
+      membershipPeriod: profile.membershipTierExpiresAt
+        ? "custom"
+        : membershipTier === "free"
+          ? "1"
+          : "",
       roleIds: profile.roles.map((role) => role._id),
     });
   }
@@ -180,6 +202,13 @@ export function AccountsManager() {
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!profileEditor) return;
+    if (
+      profileEditor.membershipTier === "premium" &&
+      profileEditor.membershipTierExpiresAt === null
+    ) {
+      setErrorMessage("Choisissez une durée ou une date de fin pour l’offre Premium.");
+      return;
+    }
     setIsSaving(true);
     setErrorMessage(null);
     try {
@@ -187,6 +216,10 @@ export function AccountsManager() {
         profileId: profileEditor.profile._id,
         status: profileEditor.status,
         membershipTier: profileEditor.membershipTier,
+        membershipTierExpiresAt:
+          profileEditor.membershipTier === "premium"
+            ? profileEditor.membershipTierExpiresAt
+            : null,
         roleIds: profileEditor.roleIds,
       });
       setProfileEditor(null);
@@ -427,6 +460,11 @@ export function AccountsManager() {
                               ? "Premium"
                               : "Free"}
                           </Badge>
+                          {profile.membershipTierExpiresAt !== null && (
+                            <p className="mt-1 text-[10px] text-meta">
+                              Jusqu’au {formatDate(profile.membershipTierExpiresAt)}
+                            </p>
+                          )}
                         </td>
                         <td className="px-4 py-3">
                           <StatusBadge status={profile.status} />
@@ -604,6 +642,11 @@ export function AccountsManager() {
                 >
                   {profile.membershipTier === "premium" ? "Premium" : "Free"}
                 </Badge>
+                {profile.membershipTierExpiresAt !== null && (
+                  <p className="mt-1 text-xs text-meta">
+                    Premium jusqu’au {formatDate(profile.membershipTierExpiresAt)}
+                  </p>
+                )}
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {profile.roles.length ? (
                     profile.roles.map((role) => (
@@ -818,11 +861,27 @@ export function AccountsManager() {
                 <select
                   className="h-10 w-full rounded-md border border-input bg-white px-3 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-gold"
                   onChange={(event) =>
-                    setProfileEditor({
-                      ...profileEditor,
-                      membershipTier: event.target.value as
+                    setProfileEditor((current) => {
+                      if (!current) return current;
+                      const membershipTier = event.target.value as
                         | "free"
-                        | "premium",
+                        | "premium";
+                      return {
+                        ...current,
+                        membershipTier,
+                        membershipTierExpiresAt:
+                          membershipTier === "free"
+                            ? null
+                            : current.membershipTier === "premium"
+                              ? current.membershipTierExpiresAt
+                              : getMembershipEndDate(1),
+                        membershipPeriod:
+                          membershipTier === "free"
+                            ? ""
+                            : current.membershipTier === "premium"
+                              ? current.membershipPeriod
+                              : "1",
+                      };
                     })
                   }
                   value={profileEditor.membershipTier}
@@ -831,6 +890,100 @@ export function AccountsManager() {
                   <option value="premium">Premium</option>
                 </select>
               </label>
+              {profileEditor.membershipTier === "premium" && (
+                <div className="space-y-2 rounded-lg border border-border p-3">
+                  <label className="block space-y-1.5">
+                    <span className="text-sm font-semibold text-ink">
+                      Durée de l’offre Premium
+                    </span>
+                    <select
+                      className="h-10 w-full rounded-md border border-input bg-white px-3 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                      onChange={(event) => {
+                        const period = event.target.value as MembershipPeriod;
+                        setProfileEditor((current) => {
+                          if (!current) return current;
+                          return {
+                            ...current,
+                            membershipPeriod: period,
+                            membershipTierExpiresAt:
+                              period === "custom"
+                                ? current.membershipTierExpiresAt
+                                : period
+                                  ? getMembershipEndDate(Number(period))
+                                  : null,
+                          };
+                        });
+                      }}
+                      value={profileEditor.membershipPeriod}
+                    >
+                      <option value="">Choisir une durée</option>
+                      <option value="1">1 mois</option>
+                      <option value="2">2 mois</option>
+                      <option value="3">3 mois</option>
+                      <option value="6">6 mois</option>
+                      <option value="12">12 mois</option>
+                      <option value="24">24 mois</option>
+                      <option value="custom">Choisir une date personnalisée</option>
+                    </select>
+                  </label>
+                  {profileEditor.membershipPeriod === "custom" && (
+                    <div className="space-y-1.5">
+                      <span className="text-sm font-semibold text-ink">
+                        Date de fin
+                      </span>
+                      <Popover>
+                        <PopoverTrigger
+                          render={
+                            <Button
+                              className="w-full justify-start gap-2 text-left font-normal"
+                              type="button"
+                              variant="outline"
+                            />
+                          }
+                        >
+                          <CalendarDays aria-hidden="true" className="size-4" />
+                          {profileEditor.membershipTierExpiresAt
+                            ? format(
+                                new Date(profileEditor.membershipTierExpiresAt),
+                                "PPP",
+                                { locale: fr },
+                              )
+                            : "Sélectionner une date"}
+                        </PopoverTrigger>
+                        <PopoverContent align="start" className="w-auto p-0">
+                          <Calendar
+                            disabled={{ before: new Date() }}
+                            locale={fr}
+                            mode="single"
+                            onSelect={(date) =>
+                              setProfileEditor((current) =>
+                                current && date
+                                  ? {
+                                      ...current,
+                                      membershipTierExpiresAt:
+                                        endOfDay(date).getTime(),
+                                    }
+                                  : current,
+                              )
+                            }
+                            selected={
+                              profileEditor.membershipTierExpiresAt
+                                ? new Date(profileEditor.membershipTierExpiresAt)
+                                : undefined
+                            }
+                          />
+                        </PopoverContent>
+                      </Popover>
+                    </div>
+                  )}
+                  {profileEditor.membershipTierExpiresAt !== null && (
+                    <p className="text-xs leading-5 text-meta">
+                      L’offre repassera automatiquement en Free le{" "}
+                      {formatDate(profileEditor.membershipTierExpiresAt)}.
+                    </p>
+                  )}
+                </div>
+              )}
               <fieldset className="space-y-2">
                 <legend className="text-sm font-semibold text-ink">
                   Rôles attribués
@@ -1080,6 +1233,10 @@ function formatDate(timestamp: number) {
   return new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" }).format(
     new Date(timestamp),
   );
+}
+
+function getMembershipEndDate(months: number) {
+  return endOfDay(addMonths(new Date(), months)).getTime();
 }
 
 function subscriptionSourceLabel(source: SubscriptionRow["source"]) {
