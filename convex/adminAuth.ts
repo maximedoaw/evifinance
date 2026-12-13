@@ -11,6 +11,9 @@ export const adminPermissionValues = [
   "breakingNews",
   "videos",
   "advertisements",
+  "profiles",
+  "roles",
+  "subscriptions",
 ] as const;
 
 export type AdminPermission = (typeof adminPermissionValues)[number];

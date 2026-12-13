@@ -66,6 +66,9 @@ const adminPermissionOptions: {
   { id: "breakingNews", label: "Brèves d’actualité" },
   { id: "videos", label: "Vidéos YouTube" },
   { id: "advertisements", label: "Publicités" },
+  { id: "profiles", label: "Profils" },
+  { id: "roles", label: "Rôles" },
+  { id: "subscriptions", label: "Abonnements" },
 ];
 
 const tabs: { id: AccountTab; label: string; icon: typeof UsersRound }[] = [
@@ -82,7 +85,15 @@ const subscriptionStatuses = [
 ] as const;
 
 export function AccountsManager() {
+  const access = useQuery(api.admin.getCurrentUserAccess, {});
+  const isSuperAdmin = access?.isSuperAdmin === true;
+  const canAccess = (permission: AdminPermission) =>
+    isSuperAdmin || access?.permissions.includes(permission) === true;
+  const visibleTabs = tabs.filter(({ id }) => canAccess(id));
   const [activeTab, setActiveTab] = useState<AccountTab>("profiles");
+  const selectedTab = visibleTabs.some(({ id }) => id === activeTab)
+    ? activeTab
+    : visibleTabs[0]?.id ?? activeTab;
   const [viewMode, setViewMode] = useAdminListView();
   const [searchTerm, setSearchTerm] = useState("");
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
@@ -108,24 +119,28 @@ export function AccountsManager() {
 
   const profilesPage = usePaginatedQuery(
     api.adminAccounts.listProfiles,
-    activeTab === "profiles"
+    selectedTab === "profiles" && canAccess("profiles")
       ? { searchTerm: debouncedSearchTerm }
       : "skip",
     { initialNumItems: 20 },
   );
   const rolesPage = usePaginatedQuery(
     api.adminAccounts.listRoles,
-    activeTab === "roles" ? { searchTerm: debouncedSearchTerm } : "skip",
+    selectedTab === "roles" && canAccess("roles")
+      ? { searchTerm: debouncedSearchTerm }
+      : "skip",
     { initialNumItems: 20 },
   );
   const subscriptionsPage = usePaginatedQuery(
     api.adminAccounts.listSubscriptions,
-    activeTab === "subscriptions" ? {} : "skip",
+    selectedTab === "subscriptions" && canAccess("subscriptions")
+      ? {}
+      : "skip",
     { initialNumItems: 20 },
   );
   const roleOptions = useQuery(
     api.adminAccounts.listRoleOptions,
-    activeTab === "profiles" ? {} : "skip",
+    selectedTab === "profiles" && canAccess("roles") ? {} : "skip",
   );
 
   const updateProfileAccess = useMutation(
@@ -179,16 +194,16 @@ export function AccountsManager() {
   });
 
   const activePageStatus =
-    activeTab === "profiles"
+    selectedTab === "profiles"
       ? profilesPage.status
-      : activeTab === "roles"
+      : selectedTab === "roles"
         ? rolesPage.status
         : subscriptionsPage.status;
 
   function loadMore() {
-    if (activeTab === "profiles") profilesPage.loadMore(20);
-    if (activeTab === "roles") rolesPage.loadMore(20);
-    if (activeTab === "subscriptions") subscriptionsPage.loadMore(20);
+    if (selectedTab === "profiles") profilesPage.loadMore(20);
+    if (selectedTab === "roles") rolesPage.loadMore(20);
+    if (selectedTab === "subscriptions") subscriptionsPage.loadMore(20);
   }
 
   function openProfileEditor(profile: ProfileRow) {
@@ -229,6 +244,7 @@ export function AccountsManager() {
       return;
     }
     if (
+      isSuperAdmin &&
       profileEditor.isAdmin &&
       profileEditor.adminPermissions.length === 0
     ) {
@@ -246,8 +262,10 @@ export function AccountsManager() {
           profileEditor.membershipTier === "premium"
             ? profileEditor.membershipTierExpiresAt
             : null,
-        adminPermissions: profileEditor.adminPermissions,
-        roleIds: profileEditor.roleIds,
+        ...(isSuperAdmin
+          ? { adminPermissions: profileEditor.adminPermissions }
+          : {}),
+        ...(canAccess("roles") ? { roleIds: profileEditor.roleIds } : {}),
       });
       setProfileEditor(null);
     } catch (error) {
@@ -325,6 +343,21 @@ export function AccountsManager() {
     }
   }
 
+  if (access === undefined) {
+    return (
+      <p className="py-12 text-center text-sm text-meta" role="status">
+        Vérification des accès aux comptes…
+      </p>
+    );
+  }
+
+  if (visibleTabs.length === 0) {
+    return (
+      <p className="py-12 text-center text-sm text-meta">
+        Aucun accès aux modules de gestion des comptes.
+      </p>
+    );
+  }
   return (
     <section aria-labelledby="accounts-title">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -350,11 +383,11 @@ export function AccountsManager() {
       </div>
 
       <div className="mt-6 flex gap-1 overflow-x-auto border-b border-border">
-        {tabs.map(({ id, label, icon: Icon }) => (
+        {visibleTabs.map(({ id, label, icon: Icon }) => (
           <button
-            aria-pressed={activeTab === id}
+            aria-pressed={selectedTab === id}
             className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors ${
-              activeTab === id
+              selectedTab === id
                 ? "border-editorial-accent text-editorial-accent"
                 : "border-transparent text-meta hover:text-ink"
             }`}
@@ -376,7 +409,7 @@ export function AccountsManager() {
       <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
         <label className="relative min-w-0 flex-1">
           <span className="sr-only">
-            Rechercher dans {tabs.find((tab) => tab.id === activeTab)?.label}
+            Rechercher dans {tabs.find((tab) => tab.id === selectedTab)?.label}
           </span>
           <Search
             aria-hidden="true"
@@ -387,9 +420,9 @@ export function AccountsManager() {
             maxLength={100}
             onChange={(event) => setSearchTerm(event.target.value)}
             placeholder={`Rechercher ${
-              activeTab === "profiles"
+              selectedTab === "profiles"
                 ? "un profil"
-                : activeTab === "roles"
+                : selectedTab === "roles"
                   ? "un rôle"
                   : "un abonnement"
             }…`}
@@ -397,7 +430,7 @@ export function AccountsManager() {
             value={searchTerm}
           />
         </label>
-        {activeTab === "roles" && (
+        {selectedTab === "roles" && (
           <Button
             className="h-11 shrink-0 gap-2 bg-brand px-4 text-white hover:bg-brand/90"
             onClick={() => openRoleEditor(null)}
@@ -410,7 +443,7 @@ export function AccountsManager() {
         <AdminListViewToggle onChange={setViewMode} view={viewMode} />
       </div>
 
-      {activeTab === "roles" && (
+      {selectedTab === "roles" && (
         <p className="mt-3 rounded-lg bg-secondary px-3 py-2 text-xs leading-5 text-meta">
           Les rôles peuvent être attribués à plusieurs profils. L’accès au
           back-office reste contrôlé par l’adresse administrateur configurée.
@@ -418,13 +451,13 @@ export function AccountsManager() {
       )}
 
       <p className="mt-3 text-xs text-meta" aria-live="polite">
-        {activeTab === "profiles"
+        {selectedTab === "profiles"
           ? profiles.length
-          : activeTab === "roles"
+          : selectedTab === "roles"
             ? roles.length
             : subscriptions.length}{" "}
-        élément{(activeTab === "profiles" ? profiles.length : activeTab === "roles" ? roles.length : subscriptions.length) === 1 ? "" : "s"} chargé
-        {(activeTab === "profiles" ? profiles.length : activeTab === "roles" ? roles.length : subscriptions.length) === 1 ? "" : "s"}
+        élément{(selectedTab === "profiles" ? profiles.length : selectedTab === "roles" ? roles.length : subscriptions.length) === 1 ? "" : "s"} chargé
+        {(selectedTab === "profiles" ? profiles.length : selectedTab === "roles" ? roles.length : subscriptions.length) === 1 ? "" : "s"}
         {debouncedSearchTerm ? ` pour « ${debouncedSearchTerm} »` : ""}
       </p>
 
@@ -446,7 +479,7 @@ export function AccountsManager() {
         <div className="mt-4">
           {viewMode === "table" ? (
             <div className="overflow-x-auto rounded-xl border border-border bg-white">
-              {activeTab === "profiles" && (
+              {selectedTab === "profiles" && (
                 <table
                   aria-label="Profils utilisateurs"
                   className="w-full min-w-[760px] text-left text-sm"
@@ -518,7 +551,7 @@ export function AccountsManager() {
                 </table>
               )}
 
-              {activeTab === "roles" && (
+              {selectedTab === "roles" && (
                 <table
                   aria-label="Rôles"
                   className="w-full min-w-[680px] text-left text-sm"
@@ -584,7 +617,7 @@ export function AccountsManager() {
                 </table>
               )}
 
-              {activeTab === "subscriptions" && (
+              {selectedTab === "subscriptions" && (
                 <table
                   aria-label="Abonnements"
                   className="w-full min-w-[900px] text-left text-sm"
@@ -645,7 +678,7 @@ export function AccountsManager() {
             </div>
           ) : (
             <div className="grid gap-3 xl:grid-cols-2">
-          {activeTab === "profiles" &&
+          {selectedTab === "profiles" &&
             profiles.map((profile) => (
               <article
                 className="min-w-0 rounded-xl border border-border bg-white p-4"
@@ -712,7 +745,7 @@ export function AccountsManager() {
               </article>
             ))}
 
-          {activeTab === "roles" &&
+          {selectedTab === "roles" &&
             roles.map((role) => (
               <article
                 className="min-w-0 rounded-xl border border-border bg-white p-4"
@@ -764,7 +797,7 @@ export function AccountsManager() {
               </article>
             ))}
 
-          {activeTab === "subscriptions" &&
+          {selectedTab === "subscriptions" &&
             subscriptions.map((subscription) => (
               <article
                 className="min-w-0 rounded-xl border border-border bg-white p-4"
@@ -811,9 +844,9 @@ export function AccountsManager() {
       )}
 
       {activePageStatus === "Exhausted" &&
-        ((activeTab === "profiles" && profiles.length === 0) ||
-          (activeTab === "roles" && roles.length === 0) ||
-          (activeTab === "subscriptions" && subscriptions.length === 0)) && (
+        ((selectedTab === "profiles" && profiles.length === 0) ||
+          (selectedTab === "roles" && roles.length === 0) ||
+          (selectedTab === "subscriptions" && subscriptions.length === 0)) && (
           <div className="mt-5 rounded-xl border border-dashed border-border bg-secondary/60 px-5 py-12 text-center">
             <p className="font-semibold text-ink">
               {debouncedSearchTerm
@@ -1021,7 +1054,8 @@ export function AccountsManager() {
                   )}
                 </div>
               )}
-              <section className="space-y-3 rounded-lg border border-border p-3">
+              {isSuperAdmin && (
+                <section className="space-y-3 rounded-lg border border-border p-3">
                 <div className="flex items-center justify-between gap-4">
                   <div>
                     <h3 className="text-sm font-semibold text-ink">
@@ -1052,10 +1086,10 @@ export function AccountsManager() {
                 {profileEditor.isAdmin && (
                   <fieldset className="space-y-2 border-t border-border pt-3">
                     <legend className="text-sm font-semibold text-ink">
-                      Contenus autorisés
+                      Accès autorisés
                     </legend>
                     <p className="text-xs leading-5 text-meta">
-                      Choisissez les rubriques qu’il pourra gérer et publier.
+                      Choisissez les rubriques et modules auxquels il aura accès.
                       Le super-administrateur reste défini par ADMIN_EMAIL.
                     </p>
                     <div className="grid gap-2 pt-1 sm:grid-cols-2">
@@ -1089,8 +1123,10 @@ export function AccountsManager() {
                     </div>
                   </fieldset>
                 )}
-              </section>
-              <fieldset className="space-y-2">
+                </section>
+              )}
+              {canAccess("roles") && (
+                <fieldset className="space-y-2">
                 <legend className="text-sm font-semibold text-ink">
                   Rôles attribués
                 </legend>
@@ -1132,7 +1168,8 @@ export function AccountsManager() {
                       </p>
                     )}
                 </div>
-              </fieldset>
+                </fieldset>
+              )}
               <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
                 <Button
                   onClick={() => setProfileEditor(null)}

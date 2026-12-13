@@ -1,4 +1,4 @@
-import { requireAdmin } from "./adminAuth";
+import { requireAdmin, resolveAdminAccess } from "./adminAuth";
 import { authComponent } from "./betterAuth/auth";
 import { internal } from "./_generated/api";
 import { internalMutation, mutation, query } from "./_generated/server";
@@ -31,6 +31,9 @@ const adminPermission = v.union(
   v.literal("breakingNews"),
   v.literal("videos"),
   v.literal("advertisements"),
+  v.literal("profiles"),
+  v.literal("roles"),
+  v.literal("subscriptions"),
 );
 
 const assignedRole = v.object({
@@ -92,7 +95,7 @@ export const listProfiles = query({
   },
   returns: paginationResultValidator(profileRow),
   handler: async (ctx, args) => {
-    await requireAdmin(ctx);
+    await requireAdmin(ctx, "profiles");
     const searchTerm = args.searchTerm.trim();
     const profilesQuery =
       searchTerm.length >= 2 && !searchTerm.includes("@")
@@ -145,7 +148,7 @@ export const listRoles = query({
   },
   returns: paginationResultValidator(roleRow),
   handler: async (ctx, args) => {
-    await requireAdmin(ctx);
+    await requireAdmin(ctx, "roles");
     const searchTerm = args.searchTerm.trim();
     const rolesQuery =
       searchTerm.length >= 2
@@ -179,7 +182,7 @@ export const listRoleOptions = query({
     }),
   ),
   handler: async (ctx) => {
-    await requireAdmin(ctx);
+    await requireAdmin(ctx, "profiles");
     const roles = await ctx.db.query("roles").order("asc").take(100);
     return roles.map(({ _id, key, name }) => ({ _id, key, name }));
   },
@@ -189,7 +192,7 @@ export const listSubscriptions = query({
   args: { paginationOpts: paginationOptsValidator },
   returns: paginationResultValidator(subscriptionRow),
   handler: async (ctx, args) => {
-    await requireAdmin(ctx);
+    await requireAdmin(ctx, "subscriptions");
     const page = await ctx.db
       .query("subscriptions")
       .order("desc")
@@ -232,18 +235,42 @@ export const updateProfileAccess = mutation({
     status: profileStatus,
     membershipTier,
     membershipTierExpiresAt: v.union(v.number(), v.null()),
-    adminPermissions: v.array(adminPermission),
-    roleIds: v.array(v.id("roles")),
+    adminPermissions: v.optional(v.array(adminPermission)),
+    roleIds: v.optional(v.array(v.id("roles"))),
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const admin = await requireAdmin(ctx);
+    const access = await resolveAdminAccess(ctx);
+    if (
+      !access.isAdmin ||
+      !access.user ||
+      (!access.isSuperAdmin && !access.permissions.includes("profiles"))
+    ) {
+      throw new ConvexError("Forbidden");
+    }
     const profile = await ctx.db.get(args.profileId);
     if (!profile) {
       throw new ConvexError("Profil introuvable.");
     }
+    if (args.adminPermissions !== undefined && !access.isSuperAdmin) {
+      throw new ConvexError(
+        "Seul le super-administrateur peut modifier les droits d’administration.",
+      );
+    }
+    if (
+      args.roleIds !== undefined &&
+      !access.isSuperAdmin &&
+      !access.permissions.includes("roles")
+    ) {
+      throw new ConvexError(
+        "Le droit de gestion des rôles est requis pour modifier les rôles attribués.",
+      );
+    }
     const now = Date.now();
-    const adminPermissions = [...new Set(args.adminPermissions)];
+    const adminPermissions =
+      args.adminPermissions === undefined
+        ? undefined
+        : [...new Set(args.adminPermissions)];
     const membershipTierExpiresAt =
       args.membershipTier === "premium"
         ? args.membershipTierExpiresAt
@@ -261,7 +288,11 @@ export const updateProfileAccess = mutation({
       membershipTier: args.membershipTier,
       membershipTierExpiresAt: membershipTierExpiresAt ?? undefined,
       adminPermissions:
-        adminPermissions.length > 0 ? adminPermissions : undefined,
+        adminPermissions === undefined
+          ? profile.adminPermissions
+          : adminPermissions.length > 0
+            ? adminPermissions
+            : undefined,
       updatedAt: now,
     });
     if (membershipTierExpiresAt !== null) {
@@ -274,35 +305,37 @@ export const updateProfileAccess = mutation({
         },
       );
     }
-    const roleIds = [...new Set(args.roleIds)];
-    if (roleIds.length > 20) {
-      throw new ConvexError("Un profil ne peut pas recevoir plus de 20 rôles.");
-    }
-    const roles = await Promise.all(roleIds.map((roleId) => ctx.db.get(roleId)));
-    if (roles.some((role) => role === null)) {
-      throw new ConvexError("Un des rôles sélectionnés n’existe plus.");
-    }
-
-    const currentAssignments = await ctx.db
-      .query("profileRoles")
-      .withIndex("by_profile", (q) => q.eq("profileId", profile._id))
-      .take(20);
-    const selectedRoleIds = new Set(roleIds);
-    const currentRoleIds = new Set(currentAssignments.map((item) => item.roleId));
-
-    for (const assignment of currentAssignments) {
-      if (!selectedRoleIds.has(assignment.roleId)) {
-        await ctx.db.delete(assignment._id);
+    if (args.roleIds !== undefined) {
+      const roleIds = [...new Set(args.roleIds)];
+      if (roleIds.length > 20) {
+        throw new ConvexError("Un profil ne peut pas recevoir plus de 20 rôles.");
       }
-    }
-    for (const roleId of roleIds) {
-      if (!currentRoleIds.has(roleId)) {
-        await ctx.db.insert("profileRoles", {
-          profileId: profile._id,
-          roleId,
-          assignedBy: admin.appUserId,
-          assignedAt: Date.now(),
-        });
+      const roles = await Promise.all(roleIds.map((roleId) => ctx.db.get(roleId)));
+      if (roles.some((role) => role === null)) {
+        throw new ConvexError("Un des rôles sélectionnés n’existe plus.");
+      }
+
+      const currentAssignments = await ctx.db
+        .query("profileRoles")
+        .withIndex("by_profile", (q) => q.eq("profileId", profile._id))
+        .take(20);
+      const selectedRoleIds = new Set(roleIds);
+      const currentRoleIds = new Set(currentAssignments.map((item) => item.roleId));
+
+      for (const assignment of currentAssignments) {
+        if (!selectedRoleIds.has(assignment.roleId)) {
+          await ctx.db.delete(assignment._id);
+        }
+      }
+      for (const roleId of roleIds) {
+        if (!currentRoleIds.has(roleId)) {
+          await ctx.db.insert("profileRoles", {
+            profileId: profile._id,
+            roleId,
+            assignedBy: access.user.appUserId,
+            assignedAt: Date.now(),
+          });
+        }
       }
     }
     return null;
@@ -353,7 +386,7 @@ export const createRole = mutation({
   },
   returns: v.id("roles"),
   handler: async (ctx, args) => {
-    await requireAdmin(ctx);
+    await requireAdmin(ctx, "roles");
     const name = args.name.trim();
     const key = normalizeRoleKey(args.key);
     if (!name || !key) {
@@ -388,7 +421,7 @@ export const updateRole = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireAdmin(ctx);
+    await requireAdmin(ctx, "roles");
     const role = await ctx.db.get(args.roleId);
     if (!role) {
       throw new ConvexError("Rôle introuvable.");
@@ -420,7 +453,7 @@ export const deleteRole = mutation({
   args: { roleId: v.id("roles") },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireAdmin(ctx);
+    await requireAdmin(ctx, "roles");
     const role = await ctx.db.get(args.roleId);
     if (!role) {
       throw new ConvexError("Rôle introuvable.");
@@ -445,7 +478,7 @@ export const updateSubscriptionStatus = mutation({
   args: { subscriptionId: v.id("subscriptions"), status: subscriptionStatus },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireAdmin(ctx);
+    await requireAdmin(ctx, "subscriptions");
     const subscription = await ctx.db.get(args.subscriptionId);
     if (!subscription) {
       throw new ConvexError("Abonnement introuvable.");

@@ -27,14 +27,17 @@ type AdminPermission =
   | "pages"
   | "breakingNews"
   | "videos"
-  | "advertisements";
+  | "advertisements"
+  | "profiles"
+  | "roles"
+  | "subscriptions";
 
 type EditorialLink = {
   label: string;
   href: string;
   icon: typeof FileText;
   permission?: AdminPermission;
-  superAdminOnly?: boolean;
+  permissions?: AdminPermission[];
 };
 
 const editorialLinks: EditorialLink[] = [
@@ -45,7 +48,12 @@ const editorialLinks: EditorialLink[] = [
   { label: "Brèves", href: "/admin/editorial/breaking-news", icon: Megaphone, permission: "breakingNews" },
   { label: "Vidéos YouTube", href: "/admin/videos", icon: Video, permission: "videos" },
   { label: "Publicités", href: "/admin/advertisements", icon: ImageIcon, permission: "advertisements" },
-  { label: "Profils, rôles & abonnements", href: "/admin/accounts", icon: UsersRound, superAdminOnly: true },
+  {
+    label: "Profils, rôles & abonnements",
+    href: "/admin/accounts",
+    icon: UsersRound,
+    permissions: ["profiles", "roles", "subscriptions"],
+  },
 ];
 
 const futureModules = [
@@ -77,14 +85,19 @@ export function AdminShell({ children }: { children: ReactNode }) {
       access?.isAdmin &&
       !access.isSuperAdmin &&
       pathname !== "/admin" &&
-      !editorialLinks.some(
-        ({ href, permission, superAdminOnly }) =>
+      !editorialLinks.some(({ href, permission, permissions }) => {
+        const requiredPermissions = [
+          ...(permission ? [permission] : []),
+          ...(permissions ?? []),
+        ];
+        return (
           pathname.startsWith(href) &&
-          (superAdminOnly
-            ? access.isSuperAdmin
-            : permission !== undefined &&
-              access.permissions.includes(permission)),
-      )
+          (access.isSuperAdmin ||
+            requiredPermissions.some((item) =>
+              access.permissions.includes(item),
+            ))
+        );
+      })
     ) {
       router.replace("/admin");
     }
@@ -139,11 +152,14 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <ul className="mt-2 space-y-1">
               {editorialLinks
                 .filter(
-                  ({ permission, superAdminOnly }) =>
+                  ({ permission, permissions }) =>
                     access.isSuperAdmin ||
-                    (!superAdminOnly &&
-                      permission !== undefined &&
-                      access.permissions.includes(permission)),
+                    (permission !== undefined &&
+                      access.permissions.includes(permission)) ||
+                    (permissions?.some((item) =>
+                      access.permissions.includes(item),
+                    ) ??
+                      false),
                 )
                 .map(({ label, href, icon: Icon }) => {
                   const isActive = pathname === href;

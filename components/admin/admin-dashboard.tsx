@@ -25,14 +25,17 @@ type AdminPermission =
   | "pages"
   | "breakingNews"
   | "videos"
-  | "advertisements";
+  | "advertisements"
+  | "profiles"
+  | "roles"
+  | "subscriptions";
 
 const shortcuts: {
   title: string;
   href: string;
   icon: typeof FileText;
   permission?: AdminPermission;
-  superAdminOnly?: boolean;
+  permissions?: AdminPermission[];
 }[] = [
   { title: "Articles", href: "/admin/editorial/articles", icon: FileText, permission: "articles" },
   { title: "Catégories", href: "/admin/editorial/categories", icon: LayoutDashboard, permission: "categories" },
@@ -41,7 +44,12 @@ const shortcuts: {
   { title: "Brèves", href: "/admin/editorial/breaking-news", icon: Megaphone, permission: "breakingNews" },
   { title: "Vidéos YouTube", href: "/admin/videos", icon: Video, permission: "videos" },
   { title: "Publicités", href: "/admin/advertisements", icon: ImageIcon, permission: "advertisements" },
-  { title: "Profils & abonnements", href: "/admin/accounts", icon: UsersRound, superAdminOnly: true },
+  {
+    title: "Profils, rôles & abonnements",
+    href: "/admin/accounts",
+    icon: UsersRound,
+    permissions: ["profiles", "roles", "subscriptions"],
+  },
 ];
 
 export function AdminDashboard() {
@@ -56,12 +64,17 @@ export function AdminDashboard() {
   );
   const profiles = usePaginatedQuery(
     api.adminAccounts.listProfiles,
-    isSuperAdmin ? { searchTerm: "" } : "skip",
+    canAccess("profiles") ? { searchTerm: "" } : "skip",
+    { initialNumItems: 5 },
+  );
+  const roles = usePaginatedQuery(
+    api.adminAccounts.listRoles,
+    canAccess("roles") ? { searchTerm: "" } : "skip",
     { initialNumItems: 5 },
   );
   const subscriptions = usePaginatedQuery(
     api.adminAccounts.listSubscriptions,
-    isSuperAdmin ? {} : "skip",
+    canAccess("subscriptions") ? {} : "skip",
     { initialNumItems: 5 },
   );
   const videos = usePaginatedQuery(
@@ -122,11 +135,10 @@ export function AdminDashboard() {
         >
           {shortcuts
             .filter(
-              ({ permission, superAdminOnly }) =>
+              ({ permission, permissions }) =>
                 isSuperAdmin ||
-                (!superAdminOnly &&
-                  permission !== undefined &&
-                  canAccess(permission)),
+                (permission !== undefined && canAccess(permission)) ||
+                (permissions?.some((item) => canAccess(item)) ?? false),
             )
             .map(({ title, href, icon: Icon }) => (
             <Link
@@ -177,7 +189,7 @@ export function AdminDashboard() {
             </ActivityPanel>
           )}
 
-          {isSuperAdmin && (
+          {canAccess("profiles") && (
             <ActivityPanel
               href="/admin/accounts"
               loading={profiles.status === "LoadingFirstPage"}
@@ -200,7 +212,24 @@ export function AdminDashboard() {
             </ActivityPanel>
           )}
 
-          {isSuperAdmin && (
+          {canAccess("roles") && (
+            <ActivityPanel
+              href="/admin/accounts"
+              loading={roles.status === "LoadingFirstPage"}
+              title="Rôles"
+            >
+              {roles.results.map((role) => (
+                <ActivityRow
+                  detail={`${role.permissions.length} permission${role.permissions.length === 1 ? "" : "s"}`}
+                  key={role._id}
+                  status={role.isSystem ? "active" : "draft"}
+                  title={role.name}
+                />
+              ))}
+            </ActivityPanel>
+          )}
+
+          {canAccess("subscriptions") && (
             <ActivityPanel
               href="/admin/accounts"
               loading={subscriptions.status === "LoadingFirstPage"}
