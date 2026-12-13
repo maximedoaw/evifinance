@@ -21,6 +21,7 @@ import type * as search from "../search.js";
 import type * as seedCategories from "../seedCategories.js";
 import type * as seedDemoContent from "../seedDemoContent.js";
 import type * as seedDemoImages from "../seedDemoImages.js";
+import type * as seedSampleAdvertisements from "../seedSampleAdvertisements.js";
 import type * as videos from "../videos.js";
 
 import type {
@@ -43,6 +44,7 @@ declare const fullApi: ApiFromModules<{
   seedCategories: typeof seedCategories;
   seedDemoContent: typeof seedDemoContent;
   seedDemoImages: typeof seedDemoImages;
+  seedSampleAdvertisements: typeof seedSampleAdvertisements;
   videos: typeof videos;
 }>;
 

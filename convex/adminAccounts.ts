@@ -23,6 +23,16 @@ const subscriptionStatus = v.union(
 
 const membershipTier = v.union(v.literal("free"), v.literal("premium"));
 
+const adminPermission = v.union(
+  v.literal("articles"),
+  v.literal("categories"),
+  v.literal("tags"),
+  v.literal("pages"),
+  v.literal("breakingNews"),
+  v.literal("videos"),
+  v.literal("advertisements"),
+);
+
 const assignedRole = v.object({
   _id: v.id("roles"),
   key: v.string(),
@@ -37,6 +47,7 @@ const profileRow = v.object({
   status: profileStatus,
   membershipTier,
   membershipTierExpiresAt: v.union(v.number(), v.null()),
+  adminPermissions: v.array(adminPermission),
   createdAt: v.number(),
   roles: v.array(assignedRole),
 });
@@ -116,6 +127,7 @@ export const listProfiles = query({
           status: profile.status,
           membershipTier: profile.membershipTier ?? "free",
           membershipTierExpiresAt: profile.membershipTierExpiresAt ?? null,
+          adminPermissions: profile.adminPermissions ?? [],
           createdAt: profile.createdAt,
           roles: roles.filter((role) => role !== null),
         };
@@ -220,6 +232,7 @@ export const updateProfileAccess = mutation({
     status: profileStatus,
     membershipTier,
     membershipTierExpiresAt: v.union(v.number(), v.null()),
+    adminPermissions: v.array(adminPermission),
     roleIds: v.array(v.id("roles")),
   },
   returns: v.null(),
@@ -230,6 +243,7 @@ export const updateProfileAccess = mutation({
       throw new ConvexError("Profil introuvable.");
     }
     const now = Date.now();
+    const adminPermissions = [...new Set(args.adminPermissions)];
     const membershipTierExpiresAt =
       args.membershipTier === "premium"
         ? args.membershipTierExpiresAt
@@ -246,6 +260,8 @@ export const updateProfileAccess = mutation({
       status: args.status,
       membershipTier: args.membershipTier,
       membershipTierExpiresAt: membershipTierExpiresAt ?? undefined,
+      adminPermissions:
+        adminPermissions.length > 0 ? adminPermissions : undefined,
       updatedAt: now,
     });
     if (membershipTierExpiresAt !== null) {

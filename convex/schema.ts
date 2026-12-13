@@ -22,6 +22,16 @@ const advertisementStatus = v.union(
   v.literal("archived"),
 );
 
+const adminPermission = v.union(
+  v.literal("articles"),
+  v.literal("categories"),
+  v.literal("tags"),
+  v.literal("pages"),
+  v.literal("breakingNews"),
+  v.literal("videos"),
+  v.literal("advertisements"),
+);
+
 const seoFields = {
   title: v.optional(v.string()),
   description: v.optional(v.string()),
@@ -55,6 +65,7 @@ const schema = defineSchema({
       v.union(v.literal("free"), v.literal("premium")),
     ),
     membershipTierExpiresAt: v.optional(v.number()),
+    adminPermissions: v.optional(v.array(adminPermission)),
     createdAt: v.number(),
     updatedAt: v.number(),
   })
@@ -261,20 +272,33 @@ const schema = defineSchema({
   })
     .index("by_videoId", ["videoId"])
     .index("by_createdAt", ["createdAt"])
-    .index("by_status_and_createdAt", ["status", "createdAt"]),
+    .index("by_status_and_createdAt", ["status", "createdAt"])
+    .searchIndex("search_title", {
+      searchField: "title",
+      filterFields: ["status"],
+    }),
 
   advertisements: defineTable({
     title: v.string(),
     imageId: v.id("media"),
     destinationUrl: v.string(),
     status: advertisementStatus,
+    startsAt: v.optional(v.number()),
+    endsAt: v.optional(v.number()),
+    seedKey: v.optional(v.string()),
     createdBy: v.string(),
     updatedBy: v.string(),
     createdAt: v.number(),
     updatedAt: v.number(),
   })
     .index("by_createdAt", ["createdAt"])
-    .index("by_status_and_createdAt", ["status", "createdAt"]),
+    .index("by_status_and_createdAt", ["status", "createdAt"])
+    .index("by_status_and_endsAt", ["status", "endsAt"])
+    .index("by_seedKey", ["seedKey"])
+    .searchIndex("search_title", {
+      searchField: "title",
+      filterFields: ["status"],
+    }),
 
   pages: defineTable({
     title: v.string(),

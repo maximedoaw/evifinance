@@ -26,6 +26,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import {
   Popover,
   PopoverContent,
@@ -52,6 +53,20 @@ type RoleOption = FunctionReturnType<
   typeof api.adminAccounts.listRoleOptions
 >[number];
 type MembershipPeriod = "1" | "2" | "3" | "6" | "12" | "24" | "custom" | "";
+type AdminPermission = ProfileRow["adminPermissions"][number];
+
+const adminPermissionOptions: {
+  id: AdminPermission;
+  label: string;
+}[] = [
+  { id: "articles", label: "Articles" },
+  { id: "categories", label: "Catégories" },
+  { id: "tags", label: "Tags" },
+  { id: "pages", label: "Pages" },
+  { id: "breakingNews", label: "Brèves d’actualité" },
+  { id: "videos", label: "Vidéos YouTube" },
+  { id: "advertisements", label: "Publicités" },
+];
 
 const tabs: { id: AccountTab; label: string; icon: typeof UsersRound }[] = [
   { id: "profiles", label: "Profils", icon: UsersRound },
@@ -77,6 +92,8 @@ export function AccountsManager() {
     membershipTier: ProfileRow["membershipTier"];
     membershipTierExpiresAt: number | null;
     membershipPeriod: MembershipPeriod;
+    isAdmin: boolean;
+    adminPermissions: AdminPermission[];
     roleIds: Id<"roles">[];
   } | null>(null);
   const [roleEditor, setRoleEditor] = useState<RoleRow | null | undefined>(
@@ -190,6 +207,8 @@ export function AccountsManager() {
         : membershipTier === "free"
           ? "1"
           : "",
+      isAdmin: profile.adminPermissions.length > 0,
+      adminPermissions: profile.adminPermissions,
       roleIds: profile.roles.map((role) => role._id),
     });
   }
@@ -209,6 +228,13 @@ export function AccountsManager() {
       setErrorMessage("Choisissez une durée ou une date de fin pour l’offre Premium.");
       return;
     }
+    if (
+      profileEditor.isAdmin &&
+      profileEditor.adminPermissions.length === 0
+    ) {
+      setErrorMessage("Sélectionnez au moins un contenu à gérer pour cet administrateur.");
+      return;
+    }
     setIsSaving(true);
     setErrorMessage(null);
     try {
@@ -220,6 +246,7 @@ export function AccountsManager() {
           profileEditor.membershipTier === "premium"
             ? profileEditor.membershipTierExpiresAt
             : null,
+        adminPermissions: profileEditor.adminPermissions,
         roleIds: profileEditor.roleIds,
       });
       setProfileEditor(null);
@@ -465,6 +492,11 @@ export function AccountsManager() {
                               Jusqu’au {formatDate(profile.membershipTierExpiresAt)}
                             </p>
                           )}
+                          {profile.adminPermissions.length > 0 && (
+                            <Badge className="mt-1 rounded-full bg-cyan/15 text-brand">
+                              Admin · {profile.adminPermissions.length} droits
+                            </Badge>
+                          )}
                         </td>
                         <td className="px-4 py-3">
                           <StatusBadge status={profile.status} />
@@ -646,6 +678,11 @@ export function AccountsManager() {
                   <p className="mt-1 text-xs text-meta">
                     Premium jusqu’au {formatDate(profile.membershipTierExpiresAt)}
                   </p>
+                )}
+                {profile.adminPermissions.length > 0 && (
+                  <Badge className="mt-2 rounded-full bg-cyan/15 text-brand">
+                    Administrateur · {profile.adminPermissions.length} droits
+                  </Badge>
                 )}
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {profile.roles.length ? (
@@ -984,6 +1021,75 @@ export function AccountsManager() {
                   )}
                 </div>
               )}
+              <section className="space-y-3 rounded-lg border border-border p-3">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <h3 className="text-sm font-semibold text-ink">
+                      Administrateur
+                    </h3>
+                    <p className="mt-1 text-xs leading-5 text-meta">
+                      Autoriser l’accès à une sélection des outils du back-office.
+                    </p>
+                  </div>
+                  <Switch
+                    aria-label="Administrateur"
+                    checked={profileEditor.isAdmin}
+                    onCheckedChange={(checked) =>
+                      setProfileEditor((current) =>
+                        current
+                          ? {
+                              ...current,
+                              isAdmin: checked,
+                              adminPermissions: checked
+                                ? current.adminPermissions
+                                : [],
+                            }
+                          : current,
+                      )
+                    }
+                  />
+                </div>
+                {profileEditor.isAdmin && (
+                  <fieldset className="space-y-2 border-t border-border pt-3">
+                    <legend className="text-sm font-semibold text-ink">
+                      Contenus autorisés
+                    </legend>
+                    <p className="text-xs leading-5 text-meta">
+                      Choisissez les rubriques qu’il pourra gérer et publier.
+                      Le super-administrateur reste défini par ADMIN_EMAIL.
+                    </p>
+                    <div className="grid gap-2 pt-1 sm:grid-cols-2">
+                      {adminPermissionOptions.map(({ id, label }) => (
+                        <label
+                          className="flex min-h-10 items-center gap-2 rounded-md bg-secondary/60 px-3 py-2 text-sm text-ink"
+                          key={id}
+                        >
+                          <input
+                            checked={profileEditor.adminPermissions.includes(id)}
+                            className="size-4 accent-brand"
+                            onChange={(event) =>
+                              setProfileEditor((current) =>
+                                current
+                                  ? {
+                                      ...current,
+                                      adminPermissions: event.target.checked
+                                        ? [...current.adminPermissions, id]
+                                        : current.adminPermissions.filter(
+                                            (permission) => permission !== id,
+                                          ),
+                                    }
+                                  : current,
+                              )
+                            }
+                            type="checkbox"
+                          />
+                          {label}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                )}
+              </section>
               <fieldset className="space-y-2">
                 <legend className="text-sm font-semibold text-ink">
                   Rôles attribués

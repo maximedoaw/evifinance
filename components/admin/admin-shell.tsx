@@ -20,15 +20,32 @@ import { useQuery } from "convex/react";
 import { Container } from "@/components/public/container";
 import { api } from "@/convex/_generated/api";
 
-const editorialLinks = [
-  { label: "Articles", href: "/admin/editorial/articles", icon: FileText },
-  { label: "Catégories", href: "/admin/editorial/categories", icon: LayoutDashboard },
-  { label: "Tags", href: "/admin/editorial/tags", icon: Tags },
-  { label: "Pages", href: "/admin/editorial/pages", icon: BookOpen },
-  { label: "Brèves", href: "/admin/editorial/breaking-news", icon: Megaphone },
-  { label: "Vidéos YouTube", href: "/admin/videos", icon: Video },
-  { label: "Publicités", href: "/admin/advertisements", icon: ImageIcon },
-  { label: "Profils, rôles & abonnements", href: "/admin/accounts", icon: UsersRound },
+type AdminPermission =
+  | "articles"
+  | "categories"
+  | "tags"
+  | "pages"
+  | "breakingNews"
+  | "videos"
+  | "advertisements";
+
+type EditorialLink = {
+  label: string;
+  href: string;
+  icon: typeof FileText;
+  permission?: AdminPermission;
+  superAdminOnly?: boolean;
+};
+
+const editorialLinks: EditorialLink[] = [
+  { label: "Articles", href: "/admin/editorial/articles", icon: FileText, permission: "articles" },
+  { label: "Catégories", href: "/admin/editorial/categories", icon: LayoutDashboard, permission: "categories" },
+  { label: "Tags", href: "/admin/editorial/tags", icon: Tags, permission: "tags" },
+  { label: "Pages", href: "/admin/editorial/pages", icon: BookOpen, permission: "pages" },
+  { label: "Brèves", href: "/admin/editorial/breaking-news", icon: Megaphone, permission: "breakingNews" },
+  { label: "Vidéos YouTube", href: "/admin/videos", icon: Video, permission: "videos" },
+  { label: "Publicités", href: "/admin/advertisements", icon: ImageIcon, permission: "advertisements" },
+  { label: "Profils, rôles & abonnements", href: "/admin/accounts", icon: UsersRound, superAdminOnly: true },
 ];
 
 const futureModules = [
@@ -41,8 +58,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { isLoaded, user } = useUser();
-  const isAdmin = useQuery(
-    api.admin.isCurrentUserAdmin,
+  const access = useQuery(
+    api.admin.getCurrentUserAccess,
     isLoaded && user ? {} : "skip",
   );
   const sessionUserId = user?.id;
@@ -54,12 +71,26 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
     if (!sessionUserId) {
       router.replace("/login");
-    } else if (isAdmin === false) {
+    } else if (access?.isAdmin === false) {
       router.replace("/");
+    } else if (
+      access?.isAdmin &&
+      !access.isSuperAdmin &&
+      pathname !== "/admin" &&
+      !editorialLinks.some(
+        ({ href, permission, superAdminOnly }) =>
+          pathname.startsWith(href) &&
+          (superAdminOnly
+            ? access.isSuperAdmin
+            : permission !== undefined &&
+              access.permissions.includes(permission)),
+      )
+    ) {
+      router.replace("/admin");
     }
-  }, [isAdmin, isLoaded, router, sessionUserId]);
+  }, [access, isLoaded, pathname, router, sessionUserId]);
 
-  if (!isLoaded || isAdmin === undefined || !isAdmin || !user) {
+  if (!isLoaded || access === undefined || !access.isAdmin || !user) {
     return (
       <main className="flex min-h-[55vh] items-center justify-center bg-secondary px-5">
         <p className="text-sm font-medium text-meta" role="status">
@@ -106,24 +137,32 @@ export function AdminShell({ children }: { children: ReactNode }) {
               ÉDITORIAL
             </p>
             <ul className="mt-2 space-y-1">
-              {editorialLinks.map(({ label, href, icon: Icon }) => {
-                const isActive = pathname === href;
-                return (
-                  <li key={href}>
-                    <Link
-                      aria-current={isActive ? "page" : undefined}
-                      className={`flex items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium transition-colors ${
-                        isActive
-                          ? "bg-white/10 text-white"
-                          : "text-white/75 hover:bg-white/10 hover:text-white"
-                      }`}
-                      href={href}
-                    >
-                      <Icon aria-hidden="true" className="size-4" />
-                      {label}
-                    </Link>
-                  </li>
-                );
+              {editorialLinks
+                .filter(
+                  ({ permission, superAdminOnly }) =>
+                    access.isSuperAdmin ||
+                    (!superAdminOnly &&
+                      permission !== undefined &&
+                      access.permissions.includes(permission)),
+                )
+                .map(({ label, href, icon: Icon }) => {
+                  const isActive = pathname === href;
+                  return (
+                    <li key={href}>
+                      <Link
+                        aria-current={isActive ? "page" : undefined}
+                        className={`flex items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium transition-colors ${
+                          isActive
+                            ? "bg-white/10 text-white"
+                            : "text-white/75 hover:bg-white/10 hover:text-white"
+                        }`}
+                        href={href}
+                      >
+                        <Icon aria-hidden="true" className="size-4" />
+                        {label}
+                      </Link>
+                    </li>
+                  );
               })}
             </ul>
 

@@ -12,6 +12,7 @@ import {
 } from "@/components/public/article-card";
 import { CategoryNavigation } from "@/components/public/category-navigation";
 import { Container } from "@/components/public/container";
+import { HomeAdvertisementsSection } from "@/components/public/home-advertisements-section";
 import { HomeCategorySections } from "@/components/public/home-category-sections";
 import { HomeVideosSection } from "@/components/public/home-videos-section";
 import { NewsletterForm } from "@/components/public/newsletter-form";
@@ -114,6 +115,7 @@ export default function Home() {
         <HeroSection />
         <MagazineShowcase />
         <RecentStories />
+        <HomeAdvertisementsSection />
 
         <div className="grid gap-12 pb-16 lg:grid-cols-[minmax(0,3fr)_minmax(260px,1fr)] lg:gap-9">
           <div className="space-y-12">

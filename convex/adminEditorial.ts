@@ -1,4 +1,4 @@
-import { requireAdmin } from "./adminAuth";
+import { adminPermissionValues, requireAdmin } from "./adminAuth";
 import { mutation, query } from "./_generated/server";
 import {
   paginationOptsValidator,
@@ -100,7 +100,7 @@ export const listArticles = query({
   args: { searchTerm: v.string(), paginationOpts: paginationOptsValidator },
   returns: paginationResultValidator(articleResult),
   handler: async (ctx, args) => {
-    await requireAdmin(ctx);
+    await requireAdmin(ctx, "articles");
     const searchTerm = args.searchTerm.trim();
     const articlesQuery =
       searchTerm.length >= 2
@@ -142,7 +142,7 @@ export const listCategories = query({
   args: { searchTerm: v.string(), paginationOpts: paginationOptsValidator },
   returns: paginationResultValidator(categoryResult),
   handler: async (ctx, args) => {
-    await requireAdmin(ctx);
+    await requireAdmin(ctx, "categories");
     const searchTerm = args.searchTerm.trim();
     const categoriesQuery =
       searchTerm.length >= 2
@@ -172,7 +172,7 @@ export const listCategoryOptions = query({
   args: {},
   returns: v.array(categoryResult),
   handler: async (ctx) => {
-    await requireAdmin(ctx);
+    await requireAdmin(ctx, ["articles", "categories"]);
     const categories = await ctx.db.query("categories").order("asc").take(100);
 
     return categories.map((category) => ({
@@ -192,7 +192,7 @@ export const listTags = query({
   args: { searchTerm: v.string(), paginationOpts: paginationOptsValidator },
   returns: paginationResultValidator(tagResult),
   handler: async (ctx, args) => {
-    await requireAdmin(ctx);
+    await requireAdmin(ctx, "tags");
     const searchTerm = args.searchTerm.trim();
     const tagsQuery =
       searchTerm.length >= 2
@@ -217,7 +217,7 @@ export const listPages = query({
   args: { searchTerm: v.string(), paginationOpts: paginationOptsValidator },
   returns: paginationResultValidator(pageResult),
   handler: async (ctx, args) => {
-    await requireAdmin(ctx);
+    await requireAdmin(ctx, "pages");
     const searchTerm = args.searchTerm.trim();
     const pagesQuery =
       searchTerm.length >= 2
@@ -243,7 +243,7 @@ export const listBreakingNews = query({
   args: { searchTerm: v.string(), paginationOpts: paginationOptsValidator },
   returns: paginationResultValidator(breakingNewsResult),
   handler: async (ctx, args) => {
-    await requireAdmin(ctx);
+    await requireAdmin(ctx, "breakingNews");
     const searchTerm = args.searchTerm.trim();
     const newsQuery =
       searchTerm.length >= 2
@@ -270,7 +270,7 @@ export const getArticleForEdit = query({
   args: { articleId: v.id("articles") },
   returns: v.union(schema.doc("articles"), v.null()),
   handler: async (ctx, args) => {
-    await requireAdmin(ctx);
+    await requireAdmin(ctx, "articles");
     return await ctx.db.get(args.articleId);
   },
 });
@@ -282,7 +282,7 @@ export const getImageUrlForEdit = query({
     v.null(),
   ),
   handler: async (ctx, args) => {
-    await requireAdmin(ctx);
+    await requireAdmin(ctx, adminPermissionValues);
     const media = await ctx.db.get(args.mediaId);
     if (!media) {
       return null;
@@ -296,7 +296,7 @@ export const generateImageUploadUrl = mutation({
   args: {},
   returns: v.string(),
   handler: async (ctx) => {
-    await requireAdmin(ctx);
+    await requireAdmin(ctx, adminPermissionValues);
     return await ctx.storage.generateUploadUrl();
   },
 });
@@ -309,7 +309,7 @@ export const registerUploadedImage = mutation({
   },
   returns: v.id("media"),
   handler: async (ctx, args) => {
-    const user = await requireAdmin(ctx);
+    const user = await requireAdmin(ctx, adminPermissionValues);
     const storedFile = await ctx.db.system.get("_storage", args.storageId);
     if (!storedFile) {
       throw new ConvexError("Fichier téléversé introuvable.");
@@ -350,7 +350,7 @@ export const getPageForEdit = query({
   args: { pageId: v.id("pages") },
   returns: v.union(schema.doc("pages"), v.null()),
   handler: async (ctx, args) => {
-    await requireAdmin(ctx);
+    await requireAdmin(ctx, "pages");
     return await ctx.db.get(args.pageId);
   },
 });
@@ -373,7 +373,7 @@ export const createArticle = mutation({
   args: articleArgs,
   returns: v.id("articles"),
   handler: async (ctx, args) => {
-    const user = await requireAdmin(ctx);
+    const user = await requireAdmin(ctx, "articles");
     const title = args.title.trim();
     const baseSlug = slugifyTitle(title, "article");
     let slug = baseSlug;
@@ -424,7 +424,7 @@ export const updateArticle = mutation({
   args: { articleId: v.id("articles"), ...articleArgs },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireAdmin(ctx);
+    await requireAdmin(ctx, "articles");
     const article = await ctx.db.get(args.articleId);
     if (!article) {
       throw new ConvexError("Article introuvable.");
@@ -490,7 +490,7 @@ export const archiveArticle = mutation({
   args: { articleId: v.id("articles") },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireAdmin(ctx);
+    await requireAdmin(ctx, "articles");
     const article = await ctx.db.get(args.articleId);
     if (!article) {
       throw new ConvexError("Article introuvable.");
@@ -516,7 +516,7 @@ export const createCategory = mutation({
   },
   returns: v.id("categories"),
   handler: async (ctx, args) => {
-    await requireAdmin(ctx);
+    await requireAdmin(ctx, "categories");
     const name = args.name.trim();
     const baseSlug = slugifyTitle(name, "categorie");
     let slug = baseSlug;
@@ -557,7 +557,7 @@ export const updateCategory = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireAdmin(ctx);
+    await requireAdmin(ctx, "categories");
     const category = await ctx.db.get(args.categoryId);
     if (!category) {
       throw new ConvexError("Catégorie introuvable.");
@@ -597,7 +597,7 @@ export const archiveCategory = mutation({
   args: { categoryId: v.id("categories") },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireAdmin(ctx);
+    await requireAdmin(ctx, "categories");
     const category = await ctx.db.get(args.categoryId);
     if (!category) {
       throw new ConvexError("Catégorie introuvable.");
@@ -615,7 +615,7 @@ export const createTag = mutation({
   args: { name: v.string(), slug: v.string(), description: v.string() },
   returns: v.id("tags"),
   handler: async (ctx, args) => {
-    await requireAdmin(ctx);
+    await requireAdmin(ctx, "tags");
     const name = args.name.trim();
     const slug = normalizeSlug(args.slug);
     if (!name || !slug) {
@@ -641,7 +641,7 @@ export const updateTag = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireAdmin(ctx);
+    await requireAdmin(ctx, "tags");
     const tag = await ctx.db.get(args.tagId);
     if (!tag) {
       throw new ConvexError("Tag introuvable.");
@@ -671,7 +671,7 @@ export const deleteTag = mutation({
   args: { tagId: v.id("tags") },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireAdmin(ctx);
+    await requireAdmin(ctx, "tags");
     const tag = await ctx.db.get(args.tagId);
     if (!tag) {
       throw new ConvexError("Tag introuvable.");
@@ -699,7 +699,7 @@ export const createPage = mutation({
   },
   returns: v.id("pages"),
   handler: async (ctx, args) => {
-    const user = await requireAdmin(ctx);
+    const user = await requireAdmin(ctx, "pages");
     const title = args.title.trim();
     const slug = normalizeSlug(args.slug);
     if (!title || !slug) {
@@ -731,7 +731,7 @@ export const updatePage = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const user = await requireAdmin(ctx);
+    const user = await requireAdmin(ctx, "pages");
     const page = await ctx.db.get(args.pageId);
     if (!page) {
       throw new ConvexError("Page introuvable.");
@@ -766,7 +766,7 @@ export const archivePage = mutation({
   args: { pageId: v.id("pages") },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireAdmin(ctx);
+    await requireAdmin(ctx, "pages");
     const page = await ctx.db.get(args.pageId);
     if (!page) {
       throw new ConvexError("Page introuvable.");
@@ -790,7 +790,7 @@ export const createBreakingNews = mutation({
   },
   returns: v.id("breakingNews"),
   handler: async (ctx, args) => {
-    const user = await requireAdmin(ctx);
+    const user = await requireAdmin(ctx, "breakingNews");
     const title = args.title.trim();
     if (!title) {
       throw new ConvexError("Le titre de la brève est requis.");
@@ -817,7 +817,7 @@ export const updateBreakingNews = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireAdmin(ctx);
+    await requireAdmin(ctx, "breakingNews");
     const item = await ctx.db.get(args.newsId);
     if (!item) {
       throw new ConvexError("Brève introuvable.");
@@ -841,7 +841,7 @@ export const archiveBreakingNews = mutation({
   args: { newsId: v.id("breakingNews") },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireAdmin(ctx);
+    await requireAdmin(ctx, "breakingNews");
     const item = await ctx.db.get(args.newsId);
     if (!item) {
       throw new ConvexError("Brève introuvable.");

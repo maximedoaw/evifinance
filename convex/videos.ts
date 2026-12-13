@@ -110,15 +110,27 @@ export const listPublished = query({
 });
 
 export const listForAdmin = query({
-  args: { paginationOpts: paginationOptsValidator },
+  args: {
+    paginationOpts: paginationOptsValidator,
+    searchTerm: v.string(),
+  },
   returns: paginationResultValidator(adminVideoResult),
   handler: async (ctx, args) => {
-    await requireAdmin(ctx);
-    const page = await ctx.db
-      .query("videos")
-      .withIndex("by_createdAt")
-      .order("desc")
-      .paginate(args.paginationOpts);
+    await requireAdmin(ctx, "videos");
+    const searchTerm = args.searchTerm.trim();
+    const page =
+      searchTerm.length > 0
+        ? await ctx.db
+            .query("videos")
+            .withSearchIndex("search_title", (q) =>
+              q.search("title", searchTerm),
+            )
+            .paginate(args.paginationOpts)
+        : await ctx.db
+            .query("videos")
+            .withIndex("by_createdAt")
+            .order("desc")
+            .paginate(args.paginationOpts);
 
     return {
       ...page,
@@ -145,7 +157,7 @@ export const create = mutation({
   },
   returns: v.id("videos"),
   handler: async (ctx, args) => {
-    const user = await requireAdmin(ctx);
+    const user = await requireAdmin(ctx, "videos");
     const title = args.title.trim();
     if (!title) {
       throw new ConvexError("Le titre de la vidéo est requis.");
@@ -178,7 +190,7 @@ export const update = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const user = await requireAdmin(ctx);
+    const user = await requireAdmin(ctx, "videos");
     const video = await ctx.db.get(args.videoRecordId);
     if (!video) {
       throw new ConvexError("Vidéo introuvable.");
@@ -209,7 +221,7 @@ export const remove = mutation({
   args: { videoRecordId: v.id("videos") },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireAdmin(ctx);
+    await requireAdmin(ctx, "videos");
     const video = await ctx.db.get(args.videoRecordId);
     if (!video) {
       throw new ConvexError("Vidéo introuvable.");

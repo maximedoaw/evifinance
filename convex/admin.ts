@@ -1,20 +1,39 @@
 import { query } from "./_generated/server";
-import { env } from "./_generated/server";
-import { ConvexError, v } from "convex/values";
+import { v } from "convex/values";
+import { resolveAdminAccess } from "./adminAuth";
 
 export const isCurrentUserAdmin = query({
   args: {},
   returns: v.boolean(),
   handler: async (ctx) => {
-    const adminEmail = env.ADMIN_EMAIL?.trim().toLowerCase();
-    if (!adminEmail) {
-      throw new ConvexError("ADMIN_EMAIL is not configured.");
-    }
+    const access = await resolveAdminAccess(ctx);
+    return access.isAdmin;
+  },
+});
 
-    const identity = await ctx.auth.getUserIdentity();
-    return Boolean(
-      identity?.emailVerified === true &&
-        identity.email?.trim().toLowerCase() === adminEmail,
-    );
+export const getCurrentUserAccess = query({
+  args: {},
+  returns: v.object({
+    isAdmin: v.boolean(),
+    isSuperAdmin: v.boolean(),
+    permissions: v.array(
+      v.union(
+        v.literal("articles"),
+        v.literal("categories"),
+        v.literal("tags"),
+        v.literal("pages"),
+        v.literal("breakingNews"),
+        v.literal("videos"),
+        v.literal("advertisements"),
+      ),
+    ),
+  }),
+  handler: async (ctx) => {
+    const access = await resolveAdminAccess(ctx);
+    return {
+      isAdmin: access.isAdmin,
+      isSuperAdmin: access.isSuperAdmin,
+      permissions: access.permissions,
+    };
   },
 });

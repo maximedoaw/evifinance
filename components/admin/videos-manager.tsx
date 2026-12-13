@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, usePaginatedQuery } from "convex/react";
 import Image from "next/image";
 import {
@@ -9,13 +9,19 @@ import {
   Pencil,
   Play,
   Plus,
+  Search,
   Trash2,
-  X,
 } from "lucide-react";
 import type { FunctionReturnType } from "convex/server";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -58,6 +64,9 @@ const statusVariants: Record<
 export function VideosManager() {
   const [form, setForm] = useState<VideoForm>({ ...EMPTY_FORM });
   const [editingId, setEditingId] = useState<Id<"videos"> | null>(null);
+  const [isEditorOpen, setIsEditorOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [removingId, setRemovingId] = useState<Id<"videos"> | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -65,17 +74,34 @@ export function VideosManager() {
 
   const videosPage = usePaginatedQuery(
     api.videos.listForAdmin,
-    {},
+    { searchTerm: debouncedSearchTerm },
     { initialNumItems: INITIAL_PAGE_SIZE },
   );
   const createVideo = useMutation(api.videos.create);
   const updateVideo = useMutation(api.videos.update);
   const removeVideo = useMutation(api.videos.remove);
 
+  useEffect(() => {
+    const timeout = window.setTimeout(
+      () => setDebouncedSearchTerm(searchTerm.trim()),
+      250,
+    );
+    return () => window.clearTimeout(timeout);
+  }, [searchTerm]);
+
   function resetEditor() {
     setForm({ ...EMPTY_FORM });
     setEditingId(null);
     setErrorMessage(null);
+    setIsEditorOpen(false);
+  }
+
+  function openCreateEditor() {
+    setForm({ ...EMPTY_FORM });
+    setEditingId(null);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    setIsEditorOpen(true);
   }
 
   function editVideo(video: VideoSummary) {
@@ -88,6 +114,7 @@ export function VideosManager() {
     setEditingId(video._id);
     setErrorMessage(null);
     setSuccessMessage(null);
+    setIsEditorOpen(true);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -105,8 +132,7 @@ export function VideosManager() {
         setSuccessMessage("La vidéo a été ajoutée.");
       }
 
-      setForm({ ...EMPTY_FORM });
-      setEditingId(null);
+      resetEditor();
     } catch (error) {
       setErrorMessage(
         error instanceof Error
@@ -150,163 +176,71 @@ export function VideosManager() {
 
   return (
     <section aria-labelledby="admin-videos-heading" className="space-y-7">
-      <header>
-        <p className="text-xs font-bold uppercase tracking-[0.16em] text-editorial-accent">
-          Administration éditoriale
-        </p>
-        <h1
-          className="mt-2 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl"
-          id="admin-videos-heading"
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-editorial-accent">
+            Administration éditoriale
+          </p>
+          <h1
+            className="mt-2 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl"
+            id="admin-videos-heading"
+          >
+            Vidéos YouTube
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-meta">
+            Ajoutez et gérez les vidéos affichées dans la rubrique AxeCapital
+            TV. Seuls les liens YouTube sont acceptés, aucun fichier vidéo
+            n’est téléversé.
+          </p>
+        </div>
+        <Button
+          className="gap-2 self-start sm:self-auto"
+          onClick={openCreateEditor}
+          type="button"
+          variant="accent"
         >
-          Vidéos YouTube
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-meta">
-          Ajoutez et gérez les vidéos affichées dans la rubrique AxeCapital TV.
-          Seuls les liens YouTube sont acceptés, aucun fichier vidéo n’est
-          téléversé.
-        </p>
+          <Plus aria-hidden="true" />
+          Ajouter une vidéo
+        </Button>
       </header>
 
-      {(errorMessage || successMessage) && (
+      {(successMessage || (errorMessage && !isEditorOpen)) && (
         <p
           className={`rounded-lg border px-4 py-3 text-sm ${
             errorMessage
               ? "border-destructive/25 bg-destructive/5 text-destructive"
               : "border-emerald-200 bg-emerald-50 text-emerald-800"
           }`}
-          role={errorMessage ? "alert" : "status"}
+          role={errorMessage && !isEditorOpen ? "alert" : "status"}
         >
-          {errorMessage ?? successMessage}
+          {errorMessage && !isEditorOpen ? errorMessage : successMessage}
         </p>
       )}
 
-      <form
-        className="space-y-4 rounded-xl border border-border bg-secondary/60 p-4 sm:p-5"
-        onSubmit={handleSubmit}
-      >
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="font-bold text-ink">
-            {editingId ? "Modifier la vidéo" : "Ajouter une vidéo"}
-          </h2>
-          {editingId && (
-            <Button
-              className="gap-1.5"
-              onClick={resetEditor}
-              size="sm"
-              type="button"
-              variant="ghost"
-            >
-              <X aria-hidden="true" />
-              Annuler
-            </Button>
-          )}
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className="space-y-1.5 text-sm font-semibold text-ink">
-            <span>Titre</span>
-            <Input
-              autoComplete="off"
-              className="h-10 bg-white"
-              maxLength={160}
-              onChange={(event) =>
-                setForm((current) => ({
-                  ...current,
-                  title: event.target.value,
-                }))
-              }
-              placeholder="Ex. Les enjeux économiques de la semaine"
-              required
-              value={form.title}
-            />
-          </label>
-
-          <label className="space-y-1.5 text-sm font-semibold text-ink">
-            <span>Lien de la vidéo YouTube</span>
-            <Input
-              autoComplete="url"
-              className="h-10 bg-white"
-              onChange={(event) =>
-                setForm((current) => ({
-                  ...current,
-                  youtubeUrl: event.target.value,
-                }))
-              }
-              placeholder="https://www.youtube.com/watch?v=..."
-              required
-              type="url"
-              value={form.youtubeUrl}
-            />
-          </label>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
-          <label className="space-y-1.5 text-sm font-semibold text-ink">
-            <span>Description (facultative)</span>
-            <textarea
-              className="min-h-24 w-full rounded-lg border border-input bg-white px-3 py-2 text-sm leading-relaxed text-ink outline-none transition focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-              maxLength={1000}
-              onChange={(event) =>
-                setForm((current) => ({
-                  ...current,
-                  description: event.target.value,
-                }))
-              }
-              placeholder="Quelques mots pour présenter la vidéo."
-              value={form.description}
-            />
-          </label>
-
-          <label className="space-y-1.5 text-sm font-semibold text-ink">
-            <span>Visibilité</span>
-            <select
-              className="h-10 w-full rounded-lg border border-input bg-white px-3 text-sm text-ink outline-none transition focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-              onChange={(event) => {
-                const status = event.target.value;
-                if (
-                  status === "draft" ||
-                  status === "published" ||
-                  status === "archived"
-                ) {
-                  setForm((current) => ({ ...current, status }));
-                }
-              }}
-              value={form.status}
-            >
-              <option value="draft">Brouillon</option>
-              <option value="published">Publiée</option>
-              <option value="archived">Archivée</option>
-            </select>
-          </label>
-        </div>
-
-        <Button
-          className="gap-2"
-          disabled={isSaving}
-          type="submit"
-          variant="accent"
-        >
-          {isSaving ? (
-            <LoaderCircle aria-hidden="true" className="animate-spin" />
-          ) : (
-            <Plus aria-hidden="true" />
-          )}
-          {isSaving
-            ? "Enregistrement…"
-            : editingId
-              ? "Enregistrer les modifications"
-              : "Ajouter la vidéo"}
-        </Button>
-      </form>
-
       <div className="space-y-3">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="text-lg font-bold text-ink">Vidéos enregistrées</h2>
           <span className="text-xs text-meta">
-            {videosPage.results.length} affichée
-            {videosPage.results.length > 1 ? "s" : ""}
+            {videosPage.results.length} résultat
+            {videosPage.results.length === 1 ? "" : "s"} chargé
+            {videosPage.results.length === 1 ? "" : "s"}
           </span>
         </div>
+        <label className="relative block">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-meta"
+          />
+          <Input
+            aria-label="Rechercher une vidéo YouTube"
+            className="h-10 bg-white pl-9"
+            maxLength={160}
+            onChange={(event) => setSearchTerm(event.target.value)}
+            placeholder="Rechercher une vidéo par titre…"
+            type="search"
+            value={searchTerm}
+          />
+        </label>
 
         {videosPage.status === "LoadingFirstPage" ? (
           <p className="rounded-lg border border-border p-5 text-sm text-meta">
@@ -314,7 +248,9 @@ export function VideosManager() {
           </p>
         ) : videosPage.results.length === 0 ? (
           <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-meta">
-            Aucune vidéo n’est encore enregistrée.
+            {debouncedSearchTerm
+              ? "Aucune vidéo ne correspond à cette recherche."
+              : "Aucune vidéo n’est encore enregistrée."}
           </p>
         ) : (
           <ul className="space-y-3">
@@ -432,6 +368,137 @@ export function VideosManager() {
           </p>
         )}
       </div>
+
+      <Dialog
+        open={isEditorOpen}
+        onOpenChange={(open) => {
+          if (!open && !isSaving) resetEditor();
+        }}
+      >
+        <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-2xl overflow-y-auto rounded-2xl bg-white p-5 sm:max-w-2xl sm:p-7">
+          <DialogTitle className="pr-10 text-xl font-extrabold text-ink">
+            {editingId ? "Modifier la vidéo" : "Ajouter une vidéo"}
+          </DialogTitle>
+          <DialogDescription>
+            Renseignez un lien YouTube et les informations qui accompagneront
+            la vidéo sur AxeCapital TV.
+          </DialogDescription>
+
+          <form className="mt-3 space-y-4" onSubmit={handleSubmit}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="space-y-1.5 text-sm font-semibold text-ink">
+                <span>Titre</span>
+                <Input
+                  autoComplete="off"
+                  className="h-10 bg-white"
+                  maxLength={160}
+                  onChange={(event) =>
+                    setForm((current) => ({
+                      ...current,
+                      title: event.target.value,
+                    }))
+                  }
+                  placeholder="Ex. Les enjeux économiques de la semaine"
+                  required
+                  value={form.title}
+                />
+              </label>
+
+              <label className="space-y-1.5 text-sm font-semibold text-ink">
+                <span>Lien de la vidéo YouTube</span>
+                <Input
+                  autoComplete="url"
+                  className="h-10 bg-white"
+                  onChange={(event) =>
+                    setForm((current) => ({
+                      ...current,
+                      youtubeUrl: event.target.value,
+                    }))
+                  }
+                  placeholder="https://www.youtube.com/watch?v=..."
+                  required
+                  type="url"
+                  value={form.youtubeUrl}
+                />
+              </label>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
+              <label className="space-y-1.5 text-sm font-semibold text-ink">
+                <span>Description (facultative)</span>
+                <textarea
+                  className="min-h-24 w-full rounded-lg border border-input bg-white px-3 py-2 text-sm leading-relaxed text-ink outline-none transition focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                  maxLength={1000}
+                  onChange={(event) =>
+                    setForm((current) => ({
+                      ...current,
+                      description: event.target.value,
+                    }))
+                  }
+                  placeholder="Quelques mots pour présenter la vidéo."
+                  value={form.description}
+                />
+              </label>
+
+              <label className="space-y-1.5 text-sm font-semibold text-ink">
+                <span>Visibilité</span>
+                <select
+                  className="h-10 w-full rounded-lg border border-input bg-white px-3 text-sm text-ink outline-none transition focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                  onChange={(event) => {
+                    const status = event.target.value;
+                    if (
+                      status === "draft" ||
+                      status === "published" ||
+                      status === "archived"
+                    ) {
+                      setForm((current) => ({ ...current, status }));
+                    }
+                  }}
+                  value={form.status}
+                >
+                  <option value="draft">Brouillon</option>
+                  <option value="published">Publiée</option>
+                  <option value="archived">Archivée</option>
+                </select>
+              </label>
+            </div>
+
+            {errorMessage && (
+              <p className="text-sm text-destructive" role="alert">
+                {errorMessage}
+              </p>
+            )}
+
+            <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
+              <Button
+                disabled={isSaving}
+                onClick={resetEditor}
+                type="button"
+                variant="outline"
+              >
+                Annuler
+              </Button>
+              <Button
+                className="gap-2"
+                disabled={isSaving}
+                type="submit"
+                variant="accent"
+              >
+                {isSaving ? (
+                  <LoaderCircle aria-hidden="true" className="animate-spin" />
+                ) : (
+                  <Plus aria-hidden="true" />
+                )}
+                {isSaving
+                  ? "Enregistrement…"
+                  : editingId
+                    ? "Enregistrer les modifications"
+                    : "Ajouter la vidéo"}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

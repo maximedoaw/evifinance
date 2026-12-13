@@ -6,16 +6,31 @@ import { useMutation, usePaginatedQuery } from "convex/react";
 import {
   Archive,
   ArrowUpRight,
+  CalendarDays,
   LoaderCircle,
   Pencil,
   Plus,
-  X,
+  Search,
 } from "lucide-react";
+import { addDays, endOfDay, format, startOfDay } from "date-fns";
+import { fr } from "date-fns/locale";
 import type { FunctionReturnType } from "convex/server";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 
@@ -30,6 +45,7 @@ const ALLOWED_IMAGE_TYPES = [
 ];
 
 type AdvertisementStatus = "draft" | "active" | "paused" | "archived";
+type StatusFilter = "all" | AdvertisementStatus;
 type AdvertisementSummary = FunctionReturnType<
   typeof api.advertisements.listForAdmin
 >["page"][number];
@@ -37,12 +53,19 @@ type AdvertisementForm = {
   title: string;
   destinationUrl: string;
   status: AdvertisementStatus;
+  startsAt: number | null;
+  endsAt: number | null;
 };
 
-const EMPTY_FORM: AdvertisementForm = {
-  title: "",
-  destinationUrl: "",
-  status: "draft",
+const createEmptyForm = (): AdvertisementForm => {
+  const startsAt = startOfDay(new Date());
+  return {
+    title: "",
+    destinationUrl: "",
+    status: "draft",
+    startsAt: startsAt.getTime(),
+    endsAt: endOfDay(addDays(startsAt, 29)).getTime(),
+  };
 };
 
 const statusLabels: Record<AdvertisementStatus, string> = {
@@ -62,8 +85,19 @@ const statusVariants: Record<
   archived: "outline",
 };
 
+function formatDate(timestamp: number | null) {
+  return timestamp === null
+    ? "À définir"
+    : format(new Date(timestamp), "PPP", { locale: fr });
+}
+
 export function AdvertisementsManager() {
-  const [form, setForm] = useState<AdvertisementForm>({ ...EMPTY_FORM });
+  const [form, setForm] = useState<AdvertisementForm>(createEmptyForm);
+  const [durationDays, setDurationDays] = useState<number | null>(30);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editingAdvertisement, setEditingAdvertisement] =
     useState<AdvertisementSummary | null>(null);
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
@@ -77,7 +111,7 @@ export function AdvertisementsManager() {
 
   const advertisementsPage = usePaginatedQuery(
     api.advertisements.listForAdmin,
-    {},
+    { searchTerm: debouncedSearchTerm, statusFilter },
     { initialNumItems: INITIAL_PAGE_SIZE },
   );
   const generateImageUploadUrl = useMutation(
@@ -91,20 +125,39 @@ export function AdvertisementsManager() {
   const archiveAdvertisement = useMutation(api.advertisements.archive);
 
   useEffect(() => {
-    if (!imagePreviewUrl) {
-      return;
-    }
+    const timeout = window.setTimeout(
+      () => setDebouncedSearchTerm(searchTerm.trim()),
+      250,
+    );
+    return () => window.clearTimeout(timeout);
+  }, [searchTerm]);
 
+  useEffect(() => {
+    if (!imagePreviewUrl) return;
     return () => URL.revokeObjectURL(imagePreviewUrl);
   }, [imagePreviewUrl]);
 
   function resetEditor() {
-    setForm({ ...EMPTY_FORM });
+    setForm(createEmptyForm());
+    setDurationDays(30);
     setEditingAdvertisement(null);
     setSelectedImage(null);
     setImagePreviewUrl(null);
     setExistingImageUrl(null);
     setErrorMessage(null);
+    setIsEditorOpen(false);
+  }
+
+  function openCreateEditor() {
+    setForm(createEmptyForm());
+    setDurationDays(30);
+    setEditingAdvertisement(null);
+    setSelectedImage(null);
+    setImagePreviewUrl(null);
+    setExistingImageUrl(null);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    setIsEditorOpen(true);
   }
 
   function editAdvertisement(advertisement: AdvertisementSummary) {
@@ -112,13 +165,63 @@ export function AdvertisementsManager() {
       title: advertisement.title,
       destinationUrl: advertisement.destinationUrl,
       status: advertisement.status,
+      startsAt: advertisement.startsAt,
+      endsAt: advertisement.endsAt,
     });
+    setDurationDays(null);
     setEditingAdvertisement(advertisement);
     setSelectedImage(null);
     setImagePreviewUrl(null);
     setExistingImageUrl(advertisement.imageUrl);
     setErrorMessage(null);
     setSuccessMessage(null);
+    setIsEditorOpen(true);
+  }
+
+  function setStartDate(date: Date | undefined) {
+    if (!date) return;
+    const startsAt = startOfDay(date);
+    setForm((current) => ({
+      ...current,
+      startsAt: startsAt.getTime(),
+      endsAt:
+        durationDays === null
+          ? current.endsAt !== null &&
+            current.endsAt >= startsAt.getTime()
+            ? current.endsAt
+            : null
+          : endOfDay(addDays(startsAt, durationDays - 1)).getTime(),
+    }));
+  }
+
+  function setEndDate(date: Date | undefined) {
+    if (!date) return;
+    setDurationDays(null);
+    setForm((current) => ({
+      ...current,
+      endsAt: endOfDay(date).getTime(),
+    }));
+  }
+
+  function setDuration(value: string) {
+    if (value === "custom") {
+      setDurationDays(null);
+      return;
+    }
+
+    const days = Number(value);
+    if (!Number.isInteger(days) || days < 1) return;
+    setDurationDays(days);
+    setForm((current) => {
+      const startsAt = current.startsAt
+        ? new Date(current.startsAt)
+        : startOfDay(new Date());
+      return {
+        ...current,
+        startsAt: startsAt.getTime(),
+        endsAt: endOfDay(addDays(startsAt, days - 1)).getTime(),
+      };
+    });
   }
 
   async function uploadImage(file: File, alt: string): Promise<Id<"media">> {
@@ -169,6 +272,12 @@ export function AdvertisementsManager() {
       if (!title) {
         throw new Error("Le titre de la publicité est requis.");
       }
+      if (form.startsAt === null || form.endsAt === null) {
+        throw new Error("Choisissez les dates de début et de fin.");
+      }
+      if (form.endsAt <= form.startsAt) {
+        throw new Error("La date de fin doit être après la date de début.");
+      }
 
       let imageId = editingAdvertisement?.imageId;
       if (selectedImage) {
@@ -183,6 +292,8 @@ export function AdvertisementsManager() {
         imageId,
         destinationUrl: form.destinationUrl,
         status: form.status,
+        startsAt: form.startsAt,
+        endsAt: form.endsAt,
       };
 
       if (editingAdvertisement) {
@@ -196,11 +307,7 @@ export function AdvertisementsManager() {
         setSuccessMessage("La publicité a été ajoutée.");
       }
 
-      setForm({ ...EMPTY_FORM });
-      setEditingAdvertisement(null);
-      setSelectedImage(null);
-      setImagePreviewUrl(null);
-      setExistingImageUrl(null);
+      resetEditor();
     } catch (error) {
       setErrorMessage(
         error instanceof Error
@@ -235,187 +342,104 @@ export function AdvertisementsManager() {
   }
 
   const previewSrc = imagePreviewUrl ?? existingImageUrl;
+  const hasActiveFilters = Boolean(debouncedSearchTerm) || statusFilter !== "all";
 
   return (
     <section
       aria-labelledby="admin-advertisements-heading"
       className="space-y-7"
     >
-      <header>
-        <p className="text-xs font-bold uppercase tracking-[0.16em] text-editorial-accent">
-          Administration éditoriale
-        </p>
-        <h1
-          className="mt-2 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl"
-          id="admin-advertisements-heading"
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-editorial-accent">
+            Administration éditoriale
+          </p>
+          <h1
+            className="mt-2 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl"
+            id="admin-advertisements-heading"
+          >
+            Publicités
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-meta">
+            Gérez les bannières, leurs liens, leur statut et leur période de
+            diffusion. Leur affichage public n’est pas activé.
+          </p>
+        </div>
+        <Button
+          className="gap-2 self-start sm:self-auto"
+          onClick={openCreateEditor}
+          type="button"
+          variant="accent"
         >
-          Publicités
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-meta">
-          Gérez les bannières, leurs liens et leur statut. Leur affichage public
-          n’est pas activé.
-        </p>
+          <Plus aria-hidden="true" />
+          Créer une publicité
+        </Button>
       </header>
 
-      {(errorMessage || successMessage) && (
+      {(successMessage || (errorMessage && !isEditorOpen)) && (
         <p
           className={`rounded-lg border px-4 py-3 text-sm ${
             errorMessage
               ? "border-destructive/25 bg-destructive/5 text-destructive"
               : "border-emerald-200 bg-emerald-50 text-emerald-800"
           }`}
-          role={errorMessage ? "alert" : "status"}
+          role={errorMessage && !isEditorOpen ? "alert" : "status"}
         >
-          {errorMessage ?? successMessage}
+          {errorMessage && !isEditorOpen ? errorMessage : successMessage}
         </p>
       )}
 
-      <form
-        className="space-y-4 rounded-xl border border-border bg-secondary/60 p-4 sm:p-5"
-        onSubmit={handleSubmit}
-      >
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="font-bold text-ink">
-            {editingAdvertisement ? "Modifier la publicité" : "Ajouter une publicité"}
-          </h2>
-          {editingAdvertisement && (
-            <Button
-              className="gap-1.5"
-              onClick={resetEditor}
-              size="sm"
-              type="button"
-              variant="ghost"
-            >
-              <X aria-hidden="true" />
-              Annuler
-            </Button>
-          )}
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className="space-y-1.5 text-sm font-semibold text-ink">
-            <span>Nom de la publicité</span>
+      <div className="space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <label className="relative min-w-0 flex-1">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-meta"
+            />
             <Input
-              autoComplete="off"
-              className="h-10 bg-white"
+              aria-label="Rechercher une publicité"
+              className="h-10 bg-white pl-9"
               maxLength={160}
-              onChange={(event) =>
-                setForm((current) => ({
-                  ...current,
-                  title: event.target.value,
-                }))
-              }
-              placeholder="Ex. Offre de lancement"
-              required
-              value={form.title}
+              onChange={(event) => setSearchTerm(event.target.value)}
+              placeholder="Rechercher par nom…"
+              type="search"
+              value={searchTerm}
             />
           </label>
-
-          <label className="space-y-1.5 text-sm font-semibold text-ink">
-            <span>Lien de destination</span>
-            <Input
-              autoComplete="url"
-              className="h-10 bg-white"
-              onChange={(event) =>
-                setForm((current) => ({
-                  ...current,
-                  destinationUrl: event.target.value,
-                }))
-              }
-              placeholder="https://exemple.com"
-              required
-              type="url"
-              value={form.destinationUrl}
-            />
-          </label>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
-          <label className="space-y-1.5 text-sm font-semibold text-ink">
-            <span>Visuel de la bannière</span>
-            <Input
-              accept={ALLOWED_IMAGE_TYPES.join(",")}
-              className="h-10 bg-white file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-1 file:text-xs file:font-semibold"
-              onChange={(event) => {
-                const file = event.target.files?.[0] ?? null;
-                setSelectedImage(file);
-                setImagePreviewUrl(file ? URL.createObjectURL(file) : null);
-              }}
-              required={!editingAdvertisement}
-              type="file"
-            />
-            <span className="block text-xs font-normal text-meta">
-              JPEG, PNG, WebP, GIF ou AVIF — 10 Mo maximum.
-            </span>
-          </label>
-
-          <label className="space-y-1.5 text-sm font-semibold text-ink">
-            <span>Statut</span>
+          <label className="sm:w-56">
+            <span className="sr-only">Filtrer par statut</span>
             <select
+              aria-label="Filtrer par statut"
               className="h-10 w-full rounded-lg border border-input bg-white px-3 text-sm text-ink outline-none transition focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               onChange={(event) => {
-                const status = event.target.value;
+                const value = event.target.value;
                 if (
-                  status === "draft" ||
-                  status === "active" ||
-                  status === "paused" ||
-                  status === "archived"
+                  value === "all" ||
+                  value === "draft" ||
+                  value === "active" ||
+                  value === "paused" ||
+                  value === "archived"
                 ) {
-                  setForm((current) => ({ ...current, status }));
+                  setStatusFilter(value);
                 }
               }}
-              value={form.status}
+              value={statusFilter}
             >
-              <option value="draft">Brouillon</option>
-              <option value="active">Active</option>
+              <option value="all">Tous les statuts</option>
+              <option value="draft">Brouillons</option>
+              <option value="active">Actives</option>
               <option value="paused">En pause</option>
-              <option value="archived">Archivée</option>
+              <option value="archived">Archivées</option>
             </select>
           </label>
         </div>
 
-        {previewSrc ? (
-          <div className="relative aspect-[2.4] max-w-lg overflow-hidden rounded-lg border border-border bg-white">
-            <Image
-              alt={`Aperçu de ${form.title || "la publicité"}`}
-              className="object-contain"
-              fill
-              sizes="(max-width: 640px) 100vw, 512px"
-              src={previewSrc}
-              unoptimized
-            />
-          </div>
-        ) : (
-          <p className="rounded-lg border border-dashed border-border px-4 py-5 text-center text-sm text-meta">
-            L’aperçu du visuel apparaîtra ici.
-          </p>
-        )}
-
-        <Button
-          className="gap-2"
-          disabled={isSaving}
-          type="submit"
-          variant="accent"
-        >
-          {isSaving ? (
-            <LoaderCircle aria-hidden="true" className="animate-spin" />
-          ) : (
-            <Plus aria-hidden="true" />
-          )}
-          {isSaving
-            ? "Enregistrement…"
-            : editingAdvertisement
-              ? "Enregistrer les modifications"
-              : "Ajouter la publicité"}
-        </Button>
-      </form>
-
-      <div className="space-y-3">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-bold text-ink">Bannières enregistrées</h2>
           <span className="text-xs text-meta">
-            {advertisementsPage.results.length} affichée
-            {advertisementsPage.results.length > 1 ? "s" : ""}
+            {advertisementsPage.results.length} résultat
+            {advertisementsPage.results.length === 1 ? "" : "s"} chargé
+            {advertisementsPage.results.length === 1 ? "" : "s"}
           </span>
         </div>
 
@@ -425,7 +449,9 @@ export function AdvertisementsManager() {
           </p>
         ) : advertisementsPage.results.length === 0 ? (
           <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-meta">
-            Aucune bannière n’est encore enregistrée.
+            {hasActiveFilters
+              ? "Aucune publicité ne correspond à ces critères."
+              : "Aucune bannière n’est encore enregistrée."}
           </p>
         ) : (
           <ul className="space-y-3">
@@ -471,11 +497,16 @@ export function AdvertisementsManager() {
                           className="size-3.5 shrink-0"
                         />
                       </a>
-                      <p className="mt-2 text-xs text-meta">
+                      <p className="mt-2 flex items-center gap-1.5 text-xs text-meta">
+                        <CalendarDays aria-hidden="true" className="size-3.5" />
+                        Diffusion : {formatDate(advertisement.startsAt)} –{" "}
+                        {formatDate(advertisement.endsAt)}
+                      </p>
+                      <p className="mt-1 text-xs text-meta">
                         Modifiée le{" "}
-                        {new Intl.DateTimeFormat("fr-FR", {
-                          dateStyle: "medium",
-                        }).format(advertisement.updatedAt)}
+                        {format(new Date(advertisement.updatedAt), "PPP", {
+                          locale: fr,
+                        })}
                       </p>
                     </div>
 
@@ -538,6 +569,262 @@ export function AdvertisementsManager() {
           </p>
         )}
       </div>
+
+      <Dialog
+        open={isEditorOpen}
+        onOpenChange={(open) => {
+          if (!open && !isSaving) resetEditor();
+        }}
+      >
+        <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-2xl overflow-y-auto rounded-2xl bg-white p-5 sm:max-w-2xl sm:p-7">
+          <DialogTitle className="pr-10 text-xl font-extrabold text-ink">
+            {editingAdvertisement
+              ? "Modifier la publicité"
+              : "Créer une publicité"}
+          </DialogTitle>
+          <DialogDescription>
+            Ajoutez le visuel, le lien et les dates pendant lesquelles la
+            campagne est planifiée.
+          </DialogDescription>
+
+          <form className="mt-3 space-y-4" onSubmit={handleSubmit}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="space-y-1.5 text-sm font-semibold text-ink">
+                <span>Nom de la publicité</span>
+                <Input
+                  autoComplete="off"
+                  className="h-10 bg-white"
+                  maxLength={160}
+                  onChange={(event) =>
+                    setForm((current) => ({
+                      ...current,
+                      title: event.target.value,
+                    }))
+                  }
+                  placeholder="Ex. Offre de lancement"
+                  required
+                  value={form.title}
+                />
+              </label>
+
+              <label className="space-y-1.5 text-sm font-semibold text-ink">
+                <span>Lien de destination (site ou externe)</span>
+                <Input
+                  autoComplete="url"
+                  className="h-10 bg-white"
+                  inputMode="url"
+                  onChange={(event) =>
+                    setForm((current) => ({
+                      ...current,
+                      destinationUrl: event.target.value,
+                    }))
+                  }
+                  placeholder="/catalog/magazines ou https://exemple.com"
+                  required
+                  type="text"
+                  value={form.destinationUrl}
+                />
+              </label>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
+              <label className="space-y-1.5 text-sm font-semibold text-ink">
+                <span>Visuel de la bannière</span>
+                <Input
+                  accept={ALLOWED_IMAGE_TYPES.join(",")}
+                  className="h-10 bg-white file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-1 file:text-xs file:font-semibold"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0] ?? null;
+                    setSelectedImage(file);
+                    setImagePreviewUrl(file ? URL.createObjectURL(file) : null);
+                  }}
+                  required={!editingAdvertisement}
+                  type="file"
+                />
+                <span className="block text-xs font-normal text-meta">
+                  JPEG, PNG, WebP, GIF ou AVIF — 10 Mo maximum.
+                </span>
+              </label>
+
+              <label className="space-y-1.5 text-sm font-semibold text-ink">
+                <span>Statut</span>
+                <select
+                  className="h-10 w-full rounded-lg border border-input bg-white px-3 text-sm text-ink outline-none transition focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                  onChange={(event) => {
+                    const status = event.target.value;
+                    if (
+                      status === "draft" ||
+                      status === "active" ||
+                      status === "paused" ||
+                      status === "archived"
+                    ) {
+                      setForm((current) => ({ ...current, status }));
+                    }
+                  }}
+                  value={form.status}
+                >
+                  <option value="draft">Brouillon</option>
+                  <option value="active">Active</option>
+                  <option value="paused">En pause</option>
+                  <option value="archived">Archivée</option>
+                </select>
+              </label>
+            </div>
+
+            <section className="space-y-3 rounded-xl border border-border p-3 sm:p-4">
+              <div>
+                <h3 className="text-sm font-semibold text-ink">
+                  Période de diffusion
+                </h3>
+                <p className="mt-1 text-xs leading-5 text-meta">
+                  Choisissez une durée rapide ou définissez une période
+                  personnalisée.
+                </p>
+              </div>
+              <label className="block space-y-1.5">
+                <span className="text-sm font-medium text-ink">
+                  Durée de la campagne
+                </span>
+                <select
+                  className="h-10 w-full rounded-lg border border-input bg-white px-3 text-sm text-ink outline-none transition focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                  onChange={(event) => setDuration(event.target.value)}
+                  value={durationDays === null ? "custom" : String(durationDays)}
+                >
+                  <option value="7">7 jours</option>
+                  <option value="14">14 jours</option>
+                  <option value="30">1 mois (30 jours)</option>
+                  <option value="90">3 mois</option>
+                  <option value="custom">Choisir les dates manuellement</option>
+                </select>
+              </label>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <span className="text-sm font-medium text-ink">
+                    Date de début
+                  </span>
+                  <Popover>
+                    <PopoverTrigger
+                      render={
+                        <Button
+                          className="w-full justify-start gap-2 text-left font-normal"
+                          type="button"
+                          variant="outline"
+                        />
+                      }
+                    >
+                      <CalendarDays aria-hidden="true" className="size-4" />
+                      {formatDate(form.startsAt)}
+                    </PopoverTrigger>
+                    <PopoverContent align="start" className="w-auto p-0">
+                      <Calendar
+                        locale={fr}
+                        mode="single"
+                        onSelect={setStartDate}
+                        selected={
+                          form.startsAt ? new Date(form.startsAt) : undefined
+                        }
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
+
+                <div className="space-y-1.5">
+                  <span className="text-sm font-medium text-ink">
+                    Date de fin
+                  </span>
+                  <Popover>
+                    <PopoverTrigger
+                      render={
+                        <Button
+                          className="w-full justify-start gap-2 text-left font-normal"
+                          type="button"
+                          variant="outline"
+                        />
+                      }
+                    >
+                      <CalendarDays aria-hidden="true" className="size-4" />
+                      {formatDate(form.endsAt)}
+                    </PopoverTrigger>
+                    <PopoverContent align="start" className="w-auto p-0">
+                      <Calendar
+                        disabled={
+                          form.startsAt
+                            ? { before: new Date(form.startsAt) }
+                            : undefined
+                        }
+                        locale={fr}
+                        mode="single"
+                        onSelect={setEndDate}
+                        selected={
+                          form.endsAt ? new Date(form.endsAt) : undefined
+                        }
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
+              </div>
+              {form.startsAt !== null && form.endsAt !== null && (
+                <p className="text-xs text-meta">
+                  Période sélectionnée : {formatDate(form.startsAt)} au{" "}
+                  {formatDate(form.endsAt)}
+                </p>
+              )}
+            </section>
+
+            {previewSrc ? (
+              <div className="relative aspect-[2.4] max-w-lg overflow-hidden rounded-lg border border-border bg-white">
+                <Image
+                  alt={`Aperçu de ${form.title || "la publicité"}`}
+                  className="object-contain"
+                  fill
+                  sizes="(max-width: 640px) 100vw, 512px"
+                  src={previewSrc}
+                  unoptimized
+                />
+              </div>
+            ) : (
+              <p className="rounded-lg border border-dashed border-border px-4 py-5 text-center text-sm text-meta">
+                L’aperçu du visuel apparaîtra ici.
+              </p>
+            )}
+
+            {errorMessage && (
+              <p className="text-sm text-destructive" role="alert">
+                {errorMessage}
+              </p>
+            )}
+
+            <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
+              <Button
+                disabled={isSaving}
+                onClick={resetEditor}
+                type="button"
+                variant="outline"
+              >
+                Annuler
+              </Button>
+              <Button
+                className="gap-2"
+                disabled={isSaving}
+                type="submit"
+                variant="accent"
+              >
+                {isSaving ? (
+                  <LoaderCircle aria-hidden="true" className="animate-spin" />
+                ) : (
+                  <Plus aria-hidden="true" />
+                )}
+                {isSaving
+                  ? "Enregistrement…"
+                  : editingAdvertisement
+                    ? "Enregistrer les modifications"
+                    : "Créer la publicité"}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

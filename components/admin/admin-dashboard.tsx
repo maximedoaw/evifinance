@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePaginatedQuery } from "convex/react";
+import { usePaginatedQuery, useQuery } from "convex/react";
 import {
   ArrowUpRight,
   BookOpen,
@@ -18,43 +18,72 @@ import { Children, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { api } from "@/convex/_generated/api";
 
-const shortcuts = [
-  { title: "Articles", href: "/admin/editorial/articles", icon: FileText },
-  { title: "Catégories", href: "/admin/editorial/categories", icon: LayoutDashboard },
-  { title: "Tags", href: "/admin/editorial/tags", icon: Tags },
-  { title: "Pages", href: "/admin/editorial/pages", icon: BookOpen },
-  { title: "Brèves", href: "/admin/editorial/breaking-news", icon: Megaphone },
-  { title: "Vidéos YouTube", href: "/admin/videos", icon: Video },
-  { title: "Publicités", href: "/admin/advertisements", icon: ImageIcon },
-  { title: "Profils & abonnements", href: "/admin/accounts", icon: UsersRound },
+type AdminPermission =
+  | "articles"
+  | "categories"
+  | "tags"
+  | "pages"
+  | "breakingNews"
+  | "videos"
+  | "advertisements";
+
+const shortcuts: {
+  title: string;
+  href: string;
+  icon: typeof FileText;
+  permission?: AdminPermission;
+  superAdminOnly?: boolean;
+}[] = [
+  { title: "Articles", href: "/admin/editorial/articles", icon: FileText, permission: "articles" },
+  { title: "Catégories", href: "/admin/editorial/categories", icon: LayoutDashboard, permission: "categories" },
+  { title: "Tags", href: "/admin/editorial/tags", icon: Tags, permission: "tags" },
+  { title: "Pages", href: "/admin/editorial/pages", icon: BookOpen, permission: "pages" },
+  { title: "Brèves", href: "/admin/editorial/breaking-news", icon: Megaphone, permission: "breakingNews" },
+  { title: "Vidéos YouTube", href: "/admin/videos", icon: Video, permission: "videos" },
+  { title: "Publicités", href: "/admin/advertisements", icon: ImageIcon, permission: "advertisements" },
+  { title: "Profils & abonnements", href: "/admin/accounts", icon: UsersRound, superAdminOnly: true },
 ];
 
 export function AdminDashboard() {
+  const access = useQuery(api.admin.getCurrentUserAccess, {});
+  const isSuperAdmin = access?.isSuperAdmin === true;
+  const canAccess = (permission: AdminPermission) =>
+    isSuperAdmin || access?.permissions.includes(permission) === true;
   const articles = usePaginatedQuery(
     api.adminEditorial.listArticles,
-    { searchTerm: "" },
+    canAccess("articles") ? { searchTerm: "" } : "skip",
     { initialNumItems: 5 },
   );
   const profiles = usePaginatedQuery(
     api.adminAccounts.listProfiles,
-    { searchTerm: "" },
+    isSuperAdmin ? { searchTerm: "" } : "skip",
     { initialNumItems: 5 },
   );
   const subscriptions = usePaginatedQuery(
     api.adminAccounts.listSubscriptions,
-    {},
+    isSuperAdmin ? {} : "skip",
     { initialNumItems: 5 },
   );
   const videos = usePaginatedQuery(
     api.videos.listForAdmin,
-    {},
+    canAccess("videos") ? { searchTerm: "" } : "skip",
     { initialNumItems: 5 },
   );
   const advertisements = usePaginatedQuery(
     api.advertisements.listForAdmin,
-    {},
+    canAccess("advertisements")
+      ? { searchTerm: "", statusFilter: "all" as const }
+      : "skip",
     { initialNumItems: 5 },
   );
+
+  if (access === undefined) {
+    return (
+      <p className="py-12 text-center text-sm text-meta" role="status">
+        Chargement du tableau de bord…
+      </p>
+    );
+  }
 
   return (
     <section aria-labelledby="admin-title" className="space-y-7">
@@ -91,7 +120,15 @@ export function AdminDashboard() {
           aria-label="Accès rapides aux outils d’administration"
           className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4"
         >
-          {shortcuts.map(({ title, href, icon: Icon }) => (
+          {shortcuts
+            .filter(
+              ({ permission, superAdminOnly }) =>
+                isSuperAdmin ||
+                (!superAdminOnly &&
+                  permission !== undefined &&
+                  canAccess(permission)),
+            )
+            .map(({ title, href, icon: Icon }) => (
             <Link
               className="group flex min-h-16 min-w-0 items-center gap-2.5 rounded-xl border border-border bg-white px-3 py-3 text-sm font-semibold text-ink shadow-sm transition hover:border-gold/60 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:gap-3 sm:px-4"
               href={href}
@@ -106,7 +143,7 @@ export function AdminDashboard() {
                 className="ml-auto size-4 shrink-0 text-meta transition-colors group-hover:text-editorial-accent"
               />
             </Link>
-          ))}
+            ))}
         </nav>
       </section>
 
@@ -123,86 +160,96 @@ export function AdminDashboard() {
         </div>
 
         <div className="mt-3 grid min-w-0 gap-4 xl:grid-cols-2">
-          <ActivityPanel
-            href="/admin/editorial/articles"
-            loading={articles.status === "LoadingFirstPage"}
-            title="Articles"
-          >
-            {articles.results.map((article) => (
-              <ActivityRow
-                detail={article.categoryName}
-                key={article._id}
-                status={article.status}
-                title={article.title}
-              />
-            ))}
-          </ActivityPanel>
+          {canAccess("articles") && (
+            <ActivityPanel
+              href="/admin/editorial/articles"
+              loading={articles.status === "LoadingFirstPage"}
+              title="Articles"
+            >
+              {articles.results.map((article) => (
+                <ActivityRow
+                  detail={article.categoryName}
+                  key={article._id}
+                  status={article.status}
+                  title={article.title}
+                />
+              ))}
+            </ActivityPanel>
+          )}
 
-          <ActivityPanel
-            href="/admin/accounts"
-            loading={profiles.status === "LoadingFirstPage"}
-            title="Profils"
-          >
-            {profiles.results.map((profile) => (
-              <ActivityRow
-                detail={
-                  profile.membershipTierExpiresAt
-                    ? `${profile.membershipTier === "premium" ? "Premium jusqu’au" : "Free · échéance"} ${formatDate(profile.membershipTierExpiresAt)}`
-                    : profile.membershipTier === "premium"
-                      ? "Premium sans échéance"
-                      : "Offre Free"
-                }
-                key={profile._id}
-                status={profile.status}
-                title={profile.name}
-              />
-            ))}
-          </ActivityPanel>
+          {isSuperAdmin && (
+            <ActivityPanel
+              href="/admin/accounts"
+              loading={profiles.status === "LoadingFirstPage"}
+              title="Profils"
+            >
+              {profiles.results.map((profile) => (
+                <ActivityRow
+                  detail={
+                    profile.membershipTierExpiresAt
+                      ? `${profile.membershipTier === "premium" ? "Premium jusqu’au" : "Free · échéance"} ${formatDate(profile.membershipTierExpiresAt)}`
+                      : profile.membershipTier === "premium"
+                        ? "Premium sans échéance"
+                        : "Offre Free"
+                  }
+                  key={profile._id}
+                  status={profile.status}
+                  title={profile.name}
+                />
+              ))}
+            </ActivityPanel>
+          )}
 
-          <ActivityPanel
-            href="/admin/accounts"
-            loading={subscriptions.status === "LoadingFirstPage"}
-            title="Abonnements"
-          >
-            {subscriptions.results.map((subscription) => (
-              <ActivityRow
-                detail={`${subscription.planName ?? "Offre indisponible"} · jusqu’au ${formatDate(subscription.endsAt)}`}
-                key={subscription._id}
-                status={subscription.status}
-                title={subscription.name}
-              />
-            ))}
-          </ActivityPanel>
+          {isSuperAdmin && (
+            <ActivityPanel
+              href="/admin/accounts"
+              loading={subscriptions.status === "LoadingFirstPage"}
+              title="Abonnements"
+            >
+              {subscriptions.results.map((subscription) => (
+                <ActivityRow
+                  detail={`${subscription.planName ?? "Offre indisponible"} · jusqu’au ${formatDate(subscription.endsAt)}`}
+                  key={subscription._id}
+                  status={subscription.status}
+                  title={subscription.name}
+                />
+              ))}
+            </ActivityPanel>
+          )}
 
-          <ActivityPanel
-            href="/admin/videos"
-            loading={videos.status === "LoadingFirstPage"}
-            title="Vidéos YouTube"
-          >
-            {videos.results.map((video) => (
-              <ActivityRow
-                detail={`Modifiée le ${formatDate(video.updatedAt)}`}
-                key={video._id}
-                status={video.status}
-                title={video.title}
-              />
-            ))}
-          </ActivityPanel>
+          {canAccess("videos") && (
+            <ActivityPanel
+              href="/admin/videos"
+              loading={videos.status === "LoadingFirstPage"}
+              title="Vidéos YouTube"
+            >
+              {videos.results.map((video) => (
+                <ActivityRow
+                  detail={`Modifiée le ${formatDate(video.updatedAt)}`}
+                  key={video._id}
+                  status={video.status}
+                  title={video.title}
+                />
+              ))}
+            </ActivityPanel>
+          )}
 
-          <ActivityPanel
-            href="/admin/advertisements"
-            loading={advertisements.status === "LoadingFirstPage"}
-            title="Publicités"
-          >
-            {advertisements.results.map((advertisement) => (
-              <ActivityRow
-                detail={`Modifiée le ${formatDate(advertisement.updatedAt)}`}
-                key={advertisement._id}
-                status={advertisement.status}
-                title={advertisement.title}
-              />
-            ))}
-          </ActivityPanel>
+          {canAccess("advertisements") && (
+            <ActivityPanel
+              href="/admin/advertisements"
+              loading={advertisements.status === "LoadingFirstPage"}
+              title="Publicités"
+            >
+              {advertisements.results.map((advertisement) => (
+                <ActivityRow
+                  detail={`Modifiée le ${formatDate(advertisement.updatedAt)}`}
+                  key={advertisement._id}
+                  status={advertisement.status}
+                  title={advertisement.title}
+                />
+              ))}
+            </ActivityPanel>
+          )}
         </div>
       </section>
     </section>
