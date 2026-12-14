@@ -1,10 +1,11 @@
 import { adminPermissionValues, requireAdmin } from "./adminAuth";
-import { mutation, query } from "./_generated/server";
+import { mutation, query, type MutationCtx } from "./_generated/server";
 import {
   paginationOptsValidator,
   paginationResultValidator,
 } from "convex/server";
 import { ConvexError, v } from "convex/values";
+import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
 
 const articleStatus = v.union(
@@ -96,20 +97,62 @@ const parseEditorContent = (content: string): unknown => {
   }
 };
 
+async function ensureFeaturedCapacity(
+  ctx: MutationCtx,
+  shouldBeFeatured: boolean,
+  currentArticleId?: Id<"articles">,
+) {
+  if (!shouldBeFeatured) {
+    return;
+  }
+
+  const featuredArticles = await ctx.db
+    .query("articles")
+    .withIndex("by_status_and_isFeatured_and_publishedAt", (q) =>
+      q.eq("status", "published").eq("isFeatured", true),
+    )
+    .take(5);
+  const otherFeaturedCount = featuredArticles.filter(
+    (article) => article._id !== currentArticleId,
+  ).length;
+
+  if (otherFeaturedCount >= 4) {
+    throw new ConvexError(
+      "La page d’accueil affiche au maximum quatre articles à la une.",
+    );
+  }
+}
+
 export const listArticles = query({
-  args: { searchTerm: v.string(), paginationOpts: paginationOptsValidator },
+  args: {
+    searchTerm: v.string(),
+    categoryId: v.union(v.id("categories"), v.null()),
+    sortDirection: v.union(v.literal("asc"), v.literal("desc")),
+    paginationOpts: paginationOptsValidator,
+  },
   returns: paginationResultValidator(articleResult),
   handler: async (ctx, args) => {
     await requireAdmin(ctx, "articles");
     const searchTerm = args.searchTerm.trim();
-    const articlesQuery =
-      searchTerm.length >= 2
+    const categoryId = args.categoryId;
+    const articlesQuery = searchTerm.length >= 2
+      ? ctx.db.query("articles").withSearchIndex("search_title", (q) => {
+          const search = q.search("searchText", searchTerm);
+          return categoryId
+            ? search.eq("categoryId", categoryId)
+            : search;
+        })
+      : categoryId
         ? ctx.db
             .query("articles")
-            .withSearchIndex("search_title", (q) =>
-              q.search("searchText", searchTerm),
+            .withIndex("by_category_and_createdAt", (q) =>
+              q.eq("categoryId", categoryId),
             )
-        : ctx.db.query("articles").order("desc");
+            .order(args.sortDirection)
+        : ctx.db
+            .query("articles")
+            .withIndex("by_createdAt")
+            .order(args.sortDirection);
     const page = await articlesQuery.paginate(args.paginationOpts);
     const articles = await Promise.all(
       page.page.map(async (article) => {
@@ -358,6 +401,7 @@ export const getPageForEdit = query({
 const articleArgs = {
   title: v.string(),
   excerpt: v.string(),
+  excerptContent: v.string(),
   content: v.string(),
   coverImageId: v.union(v.id("media"), v.null()),
   coverCaption: v.string(),
@@ -385,6 +429,9 @@ export const createArticle = mutation({
     if (!category || category.status === "archived") {
       throw new ConvexError("Choisissez une catégorie active.");
     }
+    if (args.status === "published") {
+      await ensureFeaturedCapacity(ctx, args.isFeatured);
+    }
     let suffix = 2;
     while (
       await ctx.db
@@ -405,6 +452,7 @@ export const createArticle = mutation({
       title,
       slug,
       excerpt: args.excerpt.trim(),
+      excerptContent: parseEditorContent(args.excerptContent),
       content: parseEditorContent(args.content),
       coverImageId: args.coverImageId ?? undefined,
       coverCaption: args.coverCaption.trim() || undefined,
@@ -440,6 +488,9 @@ export const updateArticle = mutation({
     if (!category || category.status === "archived") {
       throw new ConvexError("Choisissez une catégorie active.");
     }
+    if (args.status === "published") {
+      await ensureFeaturedCapacity(ctx, args.isFeatured, article._id);
+    }
 
     let suffix = 2;
     while (true) {
@@ -462,6 +513,7 @@ export const updateArticle = mutation({
       title,
       slug,
       excerpt: args.excerpt.trim(),
+      excerptContent: parseEditorContent(args.excerptContent),
       searchText: `${title} ${args.excerpt}`,
       content: parseEditorContent(args.content),
       coverImageId: args.coverImageId ?? undefined,
@@ -501,6 +553,51 @@ export const archiveArticle = mutation({
       scheduledAt: undefined,
       updatedAt: Date.now(),
     });
+    return null;
+  },
+});
+
+export const deleteArticle = mutation({
+  args: { articleId: v.id("articles") },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx, "articles");
+    const article = await ctx.db.get(args.articleId);
+    if (!article) {
+      throw new ConvexError("Article introuvable.");
+    }
+
+    for await (const relation of ctx.db
+      .query("articleCategories")
+      .withIndex("by_article", (q) => q.eq("articleId", article._id))) {
+      await ctx.db.delete(relation._id);
+    }
+    for await (const relation of ctx.db
+      .query("articleTags")
+      .withIndex("by_article", (q) => q.eq("articleId", article._id))) {
+      await ctx.db.delete(relation._id);
+    }
+    for await (const relation of ctx.db
+      .query("articleCountries")
+      .withIndex("by_article", (q) => q.eq("articleId", article._id))) {
+      await ctx.db.delete(relation._id);
+    }
+    for await (const relation of ctx.db
+      .query("folderArticles")
+      .withIndex("by_article", (q) => q.eq("articleId", article._id))) {
+      await ctx.db.delete(relation._id);
+    }
+    for await (const news of ctx.db
+      .query("breakingNews")
+      .withIndex("by_article", (q) => q.eq("articleId", article._id))) {
+      await ctx.db.patch(news._id, {
+        articleId: undefined,
+        url: undefined,
+        status: "archived",
+      });
+    }
+
+    await ctx.db.delete(article._id);
     return null;
   },
 });
@@ -589,6 +686,37 @@ export const updateCategory = mutation({
       showOnHome: args.showOnHome,
       status: args.status,
     });
+    return null;
+  },
+});
+
+export const reorderDisplayCategories = mutation({
+  args: { categoryIds: v.array(v.id("categories")) },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx, "categories");
+    if (new Set(args.categoryIds).size !== args.categoryIds.length) {
+      throw new ConvexError("Une catégorie ne peut apparaître qu’une seule fois.");
+    }
+
+    const categories = await Promise.all(
+      args.categoryIds.map((categoryId) => ctx.db.get(categoryId)),
+    );
+    const displayableCategories = categories.filter(
+      (category): category is NonNullable<typeof category> =>
+        category !== null &&
+        category.status === "published" &&
+        (category.showInMenu || category.showOnHome),
+    );
+    if (displayableCategories.length !== args.categoryIds.length) {
+      throw new ConvexError(
+        "La liste contient une catégorie qui n’est plus affichée.",
+      );
+    }
+
+    for (const [order, category] of displayableCategories.entries()) {
+      await ctx.db.patch(category._id, { order: order + 1 });
+    }
     return null;
   },
 });

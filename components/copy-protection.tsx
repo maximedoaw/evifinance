@@ -6,9 +6,14 @@ const editableSelector =
   "input, textarea, select, [contenteditable='true'], [data-copy-allowed]";
 
 function isEditableTarget(target: EventTarget | null) {
-  return (
-    target instanceof Element && target.closest(editableSelector) !== null
-  );
+  const element =
+    target instanceof Element
+      ? target
+      : target instanceof Node
+        ? target.parentElement
+        : null;
+
+  return element !== null && element.closest(editableSelector) !== null;
 }
 
 export function CopyProtection() {

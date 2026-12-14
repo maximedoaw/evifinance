@@ -5,6 +5,7 @@ import { useQuery } from "convex/react";
 import { ChevronRight, Clock3, UserRound } from "lucide-react";
 
 import { ArticleCover } from "@/components/public/article-cover";
+import { ArticleRichText } from "@/components/public/article-rich-text";
 import { Button } from "@/components/ui/button";
 import { api } from "@/convex/_generated/api";
 
@@ -38,14 +39,11 @@ export function ArticleReader({
   const title = article?.title ?? fallback.title;
   const category = article?.category ?? fallback.category;
   const excerpt = article?.excerpt ?? fallback.excerpt;
+  const authorName = article?.authorName ?? "Rédaction Axe Capital";
   const categoryHref = article?.categorySlug
     ? `/categories/${article.categorySlug}`
     : "/";
-  const paragraphs = isLiveArticle
-    ? article.hasAccess
-      ? extractParagraphs(article.content)
-      : []
-    : fallbackParagraphs;
+
 
   return (
     <>
@@ -90,10 +88,6 @@ export function ArticleReader({
           <Clock3 className="size-4" />
           Temps de lecture : {article?.readingTime ?? 3} min
         </span>
-        <span className="inline-flex items-center gap-1.5">
-          <UserRound className="size-4" />
-          Par la rédaction Axe Capital
-        </span>
       </div>
 
       <Button className="mt-6 h-10" type="button">
@@ -107,17 +101,25 @@ export function ArticleReader({
 
       {isLiveArticle && !article.hasAccess ? (
         <PremiumCallout slug={slug} />
+      ) : isLiveArticle ? (
+        <ArticleRichText content={article.content} />
       ) : (
         <div className="mt-8 space-y-5 text-[15px] leading-7 text-ink sm:text-base sm:leading-8">
-          {paragraphs.length > 0 ? (
-            paragraphs.map((paragraph, index) => (
-              <p key={`${index}-${paragraph}`}>{paragraph}</p>
-            ))
-          ) : (
-            <p>Le contenu de cet article sera bientôt disponible.</p>
-          )}
+          {fallbackParagraphs.map((paragraph, index) => (
+            <p key={`${index}-${paragraph}`}>{paragraph}</p>
+          ))}
         </div>
       )}
+
+      <footer className="mt-10 border-t border-border pt-5">
+        <p className="text-xs font-semibold uppercase tracking-wide text-meta">
+          Rédigé par
+        </p>
+        <p className="mt-2 inline-flex items-center gap-2 text-sm font-bold text-ink">
+          <UserRound aria-hidden="true" className="size-4 text-editorial-accent" />
+          {authorName}
+        </p>
+      </footer>
     </>
   );
 }
@@ -163,29 +165,6 @@ function PremiumCallout({ slug }: { slug: string }) {
       </Link>
     </section>
   );
-}
-
-function extractParagraphs(content: unknown): string[] {
-  if (typeof content === "string") {
-    return content
-      .split(/\r?\n\s*\r?\n/)
-      .map((paragraph) => paragraph.trim())
-      .filter(Boolean);
-  }
-  if (Array.isArray(content)) {
-    return content.flatMap(extractParagraphs);
-  }
-  if (typeof content === "object" && content !== null) {
-    const node = content as Record<string, unknown>;
-    if (typeof node.text === "string") {
-      return [node.text];
-    }
-    if ("content" in node) {
-      return extractParagraphs(node.content);
-    }
-    return Object.values(node).flatMap(extractParagraphs);
-  }
-  return [];
 }
 
 function formatDate(timestamp: number) {

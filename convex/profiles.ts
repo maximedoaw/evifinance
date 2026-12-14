@@ -1,5 +1,88 @@
-import { mutation } from "./_generated/server";
+import { mutation, query } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
+import { getCurrentAppUser } from "./auth";
+
+export const getMyAuthorSettings = query({
+  args: {},
+  returns: v.union(
+    v.object({
+      authorName: v.string(),
+      isCustomName: v.boolean(),
+    }),
+    v.null(),
+  ),
+  handler: async (ctx) => {
+    const user = await getCurrentAppUser(ctx);
+    if (!user) {
+      return null;
+    }
+
+    const profile = await ctx.db
+      .query("profiles")
+      .withIndex("by_user", (q) => q.eq("userId", user.appUserId))
+      .unique();
+    const accountName =
+      profile?.name.trim() ||
+      user.identity.name?.trim() ||
+      user.identity.email?.split("@")[0] ||
+      "Rédaction Axe Capital";
+    const customName = profile?.authorName?.trim();
+
+    return {
+      authorName: customName || accountName,
+      isCustomName: Boolean(customName),
+    };
+  },
+});
+
+export const updateMyAuthorName = mutation({
+  args: { authorName: v.string() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const user = await getCurrentAppUser(ctx);
+    if (!user) {
+      throw new ConvexError("Connectez-vous pour modifier votre nom d’auteur.");
+    }
+
+    const authorName = args.authorName.trim();
+    if (!authorName || authorName.length > 80) {
+      throw new ConvexError(
+        "Le nom d’auteur doit contenir entre 1 et 80 caractères.",
+      );
+    }
+
+    const profile = await ctx.db
+      .query("profiles")
+      .withIndex("by_user", (q) => q.eq("userId", user.appUserId))
+      .unique();
+    const now = Date.now();
+
+    if (profile) {
+      await ctx.db.patch(profile._id, { authorName, updatedAt: now });
+      return null;
+    }
+
+    const accountName =
+      user.identity.name?.trim() ||
+      [user.identity.givenName, user.identity.familyName]
+        .filter(Boolean)
+        .join(" ")
+        .trim() ||
+      user.identity.email?.split("@")[0] ||
+      "Rédaction Axe Capital";
+    await ctx.db.insert("profiles", {
+      userId: user.appUserId,
+      ...(user.identity.email ? { email: user.identity.email } : {}),
+      name: accountName,
+      authorName,
+      status: "active",
+      membershipTier: "free",
+      createdAt: now,
+      updatedAt: now,
+    });
+    return null;
+  },
+});
 
 export const ensureCurrentUser = mutation({
   args: {

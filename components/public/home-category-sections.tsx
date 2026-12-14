@@ -1,17 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { useQuery } from "convex/react";
-import { ChevronDown } from "lucide-react";
+import { useEffect } from "react";
+import { usePaginatedQuery } from "convex/react";
 
 import { ArticleCard } from "@/components/public/article-card";
 import { SectionTitle } from "@/components/public/section-title";
-import { Button } from "@/components/ui/button";
 import { api } from "@/convex/_generated/api";
 
-const INITIAL_SECTION_COUNT = 4;
-const SECTIONS_PER_LOAD = 4;
+const CATEGORY_PAGE_SIZE = 12;
 const SECTION_PALETTES = [
   { background: "bg-[#ffe6d1]", title: "text-[#9b3d00]" },
   { background: "bg-[#ddeff8]", title: "text-[#145778]" },
@@ -22,12 +19,19 @@ const SECTION_PALETTES = [
 ] as const;
 
 export function HomeCategorySections() {
-  const [visibleSectionCount, setVisibleSectionCount] = useState(
-    INITIAL_SECTION_COUNT,
+  const { results, status, loadMore } = usePaginatedQuery(
+    api.search.getHomeCategorySections,
+    {},
+    { initialNumItems: CATEGORY_PAGE_SIZE },
   );
-  const sections = useQuery(api.search.getHomeCategorySections, {});
 
-  if (sections === undefined) {
+  useEffect(() => {
+    if (status === "CanLoadMore") {
+      loadMore(CATEGORY_PAGE_SIZE);
+    }
+  }, [loadMore, status]);
+
+  if (status === "LoadingFirstPage") {
     return (
       <div aria-label="Rubriques" className="space-y-12" aria-busy="true">
         {Array.from({ length: 3 }, (_, index) => (
@@ -43,15 +47,13 @@ export function HomeCategorySections() {
     );
   }
 
-  const categorySections = sections.filter(
+  const categorySections = results.filter(
     ({ category }) => category.slug !== "axecapital-tv",
   );
-  const visibleSections = categorySections.slice(0, visibleSectionCount);
-  const hasMoreSections = visibleSectionCount < categorySections.length;
 
   return (
     <div className="space-y-12">
-      {visibleSections.map(({ category, articles }, index) => {
+      {categorySections.map(({ category, articles }, index) => {
         const palette = SECTION_PALETTES[index % SECTION_PALETTES.length];
 
         return (
@@ -99,20 +101,6 @@ export function HomeCategorySections() {
           </section>
         );
       })}
-      {hasMoreSections && (
-        <div className="flex justify-center">
-          <Button
-            className="h-10 gap-2 rounded-md bg-cyan px-5 text-sm font-bold text-white hover:bg-cyan/90"
-            onClick={() =>
-              setVisibleSectionCount((count) => count + SECTIONS_PER_LOAD)
-            }
-            type="button"
-          >
-            Charger plus
-            <ChevronDown aria-hidden="true" className="size-4" />
-          </Button>
-        </div>
-      )}
     </div>
   );
 }
@@ -120,6 +108,7 @@ export function HomeCategorySections() {
 function toArticleCardProps(article: {
   title: string;
   excerpt: string;
+  excerptContent: unknown;
   slug: string;
   publishedAt: number | null;
   isPremium: boolean;
@@ -134,6 +123,7 @@ function toArticleCardProps(article: {
         }).format(article.publishedAt)
       : "Publication récente",
     excerpt: article.excerpt,
+    excerptContent: article.excerptContent,
     href: `/${article.slug}`,
     image: article.coverUrl
       ? {

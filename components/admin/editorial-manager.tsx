@@ -24,14 +24,28 @@ import type { FunctionReturnType } from "convex/server";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   Dialog,
   DialogContent,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
 import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { slugify } from "@/lib/categories";
+import { ArticleRichTextEditor } from "@/components/admin/article-rich-text-editor";
+import { CategoryOrderManager } from "@/components/admin/category-order-manager";
 import {
   AdminListViewToggle,
   useAdminListView,
@@ -65,6 +79,11 @@ type FormItem = {
   tag?: TagSummary;
   page?: Doc<"pages">;
   breakingNews?: BreakingNewsSummary;
+};
+
+type PendingEditorialAction = {
+  id: string;
+  type: "archive" | "delete";
 };
 
 const resourceInfo: Record<
@@ -121,12 +140,26 @@ export function EditorialManager({
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [editorSession, setEditorSession] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [pendingAction, setPendingAction] =
+    useState<PendingEditorialAction | null>(null);
+  const [isActionPending, setIsActionPending] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [selectedCategoryId, setSelectedCategoryId] =
+    useState<Id<"categories"> | null>(null);
+  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
 
   const articlesPage = usePaginatedQuery(
     api.adminEditorial.listArticles,
-    resource === "articles" ? { searchTerm: debouncedSearchTerm } : "skip",
+    resource === "articles"
+      ? {
+          searchTerm: debouncedSearchTerm,
+          categoryId: selectedCategoryId,
+          sortDirection,
+        }
+      : "skip",
     { initialNumItems: 20 },
   );
   const categoriesPage = usePaginatedQuery(
@@ -182,6 +215,7 @@ export function EditorialManager({
   const createArticle = useMutation(api.adminEditorial.createArticle);
   const updateArticle = useMutation(api.adminEditorial.updateArticle);
   const archiveArticle = useMutation(api.adminEditorial.archiveArticle);
+  const deleteArticle = useMutation(api.adminEditorial.deleteArticle);
   const createCategory = useMutation(api.adminEditorial.createCategory);
   const updateCategory = useMutation(api.adminEditorial.updateCategory);
   const archiveCategory = useMutation(api.adminEditorial.archiveCategory);
@@ -219,6 +253,19 @@ export function EditorialManager({
   });
   const categories =
     categoryOptions?.filter((category) => category.status !== "archived") ?? [];
+  const displayCategories = (categoryOptions ?? [])
+    .filter(
+      (category) =>
+        category.status === "published" &&
+        (category.showInMenu || category.showOnHome),
+    )
+    .sort(
+      (left, right) =>
+        left.order - right.order || left.name.localeCompare(right.name, "fr"),
+    );
+  const displayCategoryOrderKey = displayCategories
+    .map((category) => category._id)
+    .join("|");
   const currentPageStatus =
     resource === "articles"
       ? articlesPage.status
@@ -232,12 +279,14 @@ export function EditorialManager({
 
   function openCreateDialog() {
     setEditingId(null);
+    setEditorSession((session) => session + 1);
     setErrorMessage(null);
     setIsEditorOpen(true);
   }
 
   function openEditDialog(id: string) {
     setEditingId(id);
+    setEditorSession((session) => session + 1);
     setErrorMessage(null);
     setIsEditorOpen(true);
   }
@@ -313,6 +362,7 @@ export function EditorialManager({
         const articleData = {
           title: value("title"),
           excerpt: value("excerpt"),
+          excerptContent: value("excerptContent"),
           content: value("content"),
           coverImageId,
           coverCaption: value("coverCaption"),
@@ -337,17 +387,19 @@ export function EditorialManager({
           await createArticle(articleData);
         }
       } else if (resource === "categories") {
+        const selected = categoriesPage.results.find(
+          (item) => item._id === editingId,
+        );
+        const nextCategoryOrder =
+          Math.max(0, ...(categoryOptions ?? []).map(({ order }) => order)) + 1;
         const categoryData = {
           name: value("name"),
           description: value("description"),
-          order: Number(value("order")),
+          order: selected?.order ?? nextCategoryOrder,
           showInMenu: checked("showInMenu"),
           showOnHome: checked("showOnHome"),
           status: value("status") as "draft" | "published" | "archived",
         };
-        const selected = categoriesPage.results.find(
-          (item) => item._id === editingId,
-        );
         if (selected) {
           await updateCategory({ categoryId: selected._id, ...categoryData });
         } else {
@@ -412,41 +464,65 @@ export function EditorialManager({
     }
   }
 
-  async function archiveEntry(id: string) {
-    if (
-      !window.confirm(
-        `Archiver cette ${info.noun} ? Elle sera conservée dans la base.`,
-      )
-    ) {
+  function requestEntryAction(id: string, type: PendingEditorialAction["type"]) {
+    setActionError(null);
+    setPendingAction({ id, type });
+  }
+
+  async function executePendingAction() {
+    if (!pendingAction || isActionPending) {
       return;
     }
 
-    setErrorMessage(null);
+    setIsActionPending(true);
+    setActionError(null);
     try {
-      if (resource === "articles") {
-        const selected = articlesPage.results.find((item) => item._id === id);
-        if (selected) await archiveArticle({ articleId: selected._id });
-      } else if (resource === "categories") {
-        const selected = categoriesPage.results.find((item) => item._id === id);
-        if (selected) await archiveCategory({ categoryId: selected._id });
-      } else if (resource === "tags") {
-        const selected = tagsPage.results.find((item) => item._id === id);
-        if (selected) await deleteTag({ tagId: selected._id });
-      } else if (resource === "pages") {
-        const selected = pagesPage.results.find((item) => item._id === id);
-        if (selected) await archivePage({ pageId: selected._id });
+      if (pendingAction.type === "delete") {
+        if (resource === "articles") {
+          const selected = articlesPage.results.find(
+            (item) => item._id === pendingAction.id,
+          );
+          if (selected) await deleteArticle({ articleId: selected._id });
+        } else if (resource === "tags") {
+          const selected = tagsPage.results.find(
+            (item) => item._id === pendingAction.id,
+          );
+          if (selected) await deleteTag({ tagId: selected._id });
+        }
       } else {
-        const selected = breakingNewsPage.results.find(
-          (item) => item._id === id,
-        );
-        if (selected) await archiveBreakingNews({ newsId: selected._id });
+        if (resource === "articles") {
+          const selected = articlesPage.results.find(
+            (item) => item._id === pendingAction.id,
+          );
+          if (selected) await archiveArticle({ articleId: selected._id });
+        } else if (resource === "categories") {
+          const selected = categoriesPage.results.find(
+            (item) => item._id === pendingAction.id,
+          );
+          if (selected) await archiveCategory({ categoryId: selected._id });
+        } else if (resource === "pages") {
+          const selected = pagesPage.results.find(
+            (item) => item._id === pendingAction.id,
+          );
+          if (selected) await archivePage({ pageId: selected._id });
+        } else if (resource === "breaking-news") {
+          const selected = breakingNewsPage.results.find(
+            (item) => item._id === pendingAction.id,
+          );
+          if (selected) await archiveBreakingNews({ newsId: selected._id });
+        }
       }
+      setPendingAction(null);
     } catch (error) {
-      setErrorMessage(
+      setActionError(
         error instanceof Error
           ? error.message
-          : `Impossible d’archiver cette ${info.noun}.`,
+          : pendingAction.type === "delete"
+            ? `Impossible de supprimer ce ${info.noun}.`
+            : `Impossible d’archiver ce ${info.noun}.`,
       );
+    } finally {
+      setIsActionPending(false);
     }
   }
 
@@ -463,6 +539,8 @@ export function EditorialManager({
     Boolean(editingId) &&
     ((resource === "articles" && articleDetail === undefined) ||
       (resource === "pages" && pageDetail === undefined));
+  const pendingActionTitle =
+    rows.find((row) => row.id === pendingAction?.id)?.title ?? info.noun;
 
   function loadMore() {
     if (resource === "articles") articlesPage.loadMore(20);
@@ -547,6 +625,71 @@ export function EditorialManager({
         <AdminListViewToggle onChange={setViewMode} view={viewMode} />
       </div>
 
+      {resource === "articles" && (
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <label className="space-y-1.5">
+            <span className="block text-xs font-semibold text-meta">
+              Filtrer par catégorie
+            </span>
+            <NativeSelect
+              aria-label="Filtrer les articles par catégorie"
+              className="w-full"
+              onChange={(event) => {
+                const category = categoryOptions?.find(
+                  (item) => item._id === event.target.value,
+                );
+                setSelectedCategoryId(category?._id ?? null);
+              }}
+              value={selectedCategoryId ?? ""}
+            >
+              <NativeSelectOption value="">Toutes les catégories</NativeSelectOption>
+              {[...(categoryOptions ?? [])]
+                .sort((left, right) =>
+                  left.name.localeCompare(right.name, "fr"),
+                )
+                .map((category) => (
+                  <NativeSelectOption key={category._id} value={category._id}>
+                    {category.name}
+                  </NativeSelectOption>
+                ))}
+            </NativeSelect>
+          </label>
+          <label className="space-y-1.5">
+            <span className="block text-xs font-semibold text-meta">
+              Ordre chronologique
+            </span>
+            <NativeSelect
+              aria-label="Trier les articles par date d’ajout"
+              className="w-full"
+              disabled={debouncedSearchTerm.length >= 2}
+              onChange={(event) =>
+                setSortDirection(event.target.value as "asc" | "desc")
+              }
+              value={sortDirection}
+            >
+              <NativeSelectOption value="desc">
+                Du plus récent au plus ancien
+              </NativeSelectOption>
+              <NativeSelectOption value="asc">
+                Du plus ancien au plus récent
+              </NativeSelectOption>
+            </NativeSelect>
+            {debouncedSearchTerm.length >= 2 && (
+              <span className="block text-xs text-meta">
+                Les résultats de recherche restent classés par pertinence.
+              </span>
+            )}
+          </label>
+        </div>
+      )}
+
+      {resource === "categories" && displayCategories.length > 0 && (
+        <CategoryOrderManager
+          categories={displayCategories}
+          key={displayCategoryOrderKey}
+        />
+      )}
+
       <p className="mt-3 text-xs text-meta" aria-live="polite">
         {rows.length} élément{rows.length === 1 ? "" : "s"} chargé
         {rows.length === 1 ? "" : "s"}
@@ -630,24 +773,16 @@ export function EditorialManager({
                         >
                           <Pencil aria-hidden="true" className="size-4" />
                         </Button>
-                        <Button
-                          aria-label={
-                            resource === "tags"
-                              ? `Supprimer ${row.title}`
-                              : `Archiver ${row.title}`
+                        <EditorialRowActions
+                          onArchive={() =>
+                            requestEntryAction(row.id, "archive")
                           }
-                          className="size-8 text-editorial-red"
-                          onClick={() => void archiveEntry(row.id)}
-                          size="icon"
-                          type="button"
-                          variant="ghost"
-                        >
-                          {resource === "tags" ? (
-                            <Trash2 aria-hidden="true" className="size-4" />
-                          ) : (
-                            <Archive aria-hidden="true" className="size-4" />
-                          )}
-                        </Button>
+                          onDelete={() =>
+                            requestEntryAction(row.id, "delete")
+                          }
+                          resource={resource}
+                          title={row.title}
+                        />
                       </div>
                     </td>
                   </tr>
@@ -689,24 +824,12 @@ export function EditorialManager({
                   >
                     <Pencil aria-hidden="true" className="size-4" />
                   </Button>
-                  <Button
-                    aria-label={
-                      resource === "tags"
-                        ? `Supprimer ${row.title}`
-                        : `Archiver ${row.title}`
-                    }
-                    className="size-8 text-editorial-red"
-                    onClick={() => void archiveEntry(row.id)}
-                    size="icon"
-                    type="button"
-                    variant="ghost"
-                  >
-                    {resource === "tags" ? (
-                      <Trash2 aria-hidden="true" className="size-4" />
-                    ) : (
-                      <Archive aria-hidden="true" className="size-4" />
-                    )}
-                  </Button>
+                  <EditorialRowActions
+                    onArchive={() => requestEntryAction(row.id, "archive")}
+                    onDelete={() => requestEntryAction(row.id, "delete")}
+                    resource={resource}
+                    title={row.title}
+                  />
                 </div>
               </li>
             ))}
@@ -758,6 +881,7 @@ export function EditorialManager({
             </div>
           ) : (
             <EditorialForm
+              key={editorSession}
               articleImage={articleImage}
               categories={categories}
               errorMessage={errorMessage}
@@ -771,7 +895,118 @@ export function EditorialManager({
           )}
         </DialogContent>
       </Dialog>
+
+      <AlertDialog
+        open={pendingAction !== null}
+        onOpenChange={(open) => {
+          if (!open && !isActionPending) {
+            setPendingAction(null);
+            setActionError(null);
+          }
+        }}
+      >
+        <AlertDialogContent className="rounded-2xl bg-white p-5 sm:p-6">
+          <AlertDialogTitle className="text-lg font-extrabold text-ink">
+            {pendingAction?.type === "delete"
+              ? "Supprimer définitivement ?"
+              : "Archiver ce contenu ?"}
+          </AlertDialogTitle>
+          <AlertDialogDescription className="leading-6">
+            {pendingAction?.type === "delete"
+              ? `« ${pendingActionTitle} » sera supprimé définitivement. Cette action est irréversible.`
+              : `« ${pendingActionTitle} » sera retiré de la publication, mais conservé dans la base de données.`}
+          </AlertDialogDescription>
+          {actionError && (
+            <p className="text-sm text-editorial-red" role="alert">
+              {actionError}
+            </p>
+          )}
+          <AlertDialogFooter className="border-0 bg-transparent p-0">
+            <AlertDialogCancel disabled={isActionPending}>
+              Annuler
+            </AlertDialogCancel>
+            <Button
+              className={
+                pendingAction?.type === "delete"
+                  ? "bg-editorial-red text-white hover:bg-editorial-red/90"
+                  : "bg-brand text-white hover:bg-brand/90"
+              }
+              disabled={isActionPending}
+              onClick={() => void executePendingAction()}
+              type="button"
+            >
+              {isActionPending && (
+                <LoaderCircle
+                  aria-hidden="true"
+                  className="size-4 animate-spin"
+                />
+              )}
+              {pendingAction?.type === "delete" ? "Supprimer" : "Archiver"}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </section>
+  );
+}
+
+function EditorialRowActions({
+  resource,
+  title,
+  onArchive,
+  onDelete,
+}: {
+  resource: EditorialResource;
+  title: string;
+  onArchive: () => void;
+  onDelete: () => void;
+}) {
+  if (resource === "articles") {
+    return (
+      <>
+        <Button
+          aria-label={`Archiver ${title}`}
+          className="size-8 text-meta"
+          onClick={onArchive}
+          size="icon"
+          title="Archiver"
+          type="button"
+          variant="ghost"
+        >
+          <Archive aria-hidden="true" className="size-4" />
+        </Button>
+        <Button
+          aria-label={`Supprimer définitivement ${title}`}
+          className="size-8 text-editorial-red"
+          onClick={onDelete}
+          size="icon"
+          title="Supprimer définitivement"
+          type="button"
+          variant="ghost"
+        >
+          <Trash2 aria-hidden="true" className="size-4" />
+        </Button>
+      </>
+    );
+  }
+
+  const isTag = resource === "tags";
+  return (
+    <Button
+      aria-label={`${isTag ? "Supprimer" : "Archiver"} ${title}`}
+      className="size-8 text-editorial-red"
+      onClick={isTag ? onDelete : onArchive}
+      size="icon"
+      title={isTag ? "Supprimer" : "Archiver"}
+      type="button"
+      variant="ghost"
+    >
+      {isTag ? (
+        <Trash2 aria-hidden="true" className="size-4" />
+      ) : (
+        <Archive aria-hidden="true" className="size-4" />
+      )}
+    </Button>
   );
 }
 
@@ -902,6 +1137,16 @@ function EditorialForm({
             defaultValue={article?.excerpt}
             required
           />
+          <div className="space-y-1.5">
+            <span className="block text-sm font-semibold text-ink">
+              Résumé affiché dans les cartes
+            </span>
+            <ArticleRichTextEditor
+              ariaLabel="Résumé affiché dans les cartes"
+              content={article?.excerptContent ?? article?.excerpt ?? ""}
+              name="excerptContent"
+            />
+          </div>
           <label className="block space-y-1.5">
             <span className="text-sm font-semibold text-ink">Catégorie</span>
             <select
@@ -937,14 +1182,10 @@ function EditorialForm({
               ["archived", "Archivé"],
             ]}
           />
-          <label className="block space-y-1.5">
-            <span className="text-sm font-semibold text-ink">Contenu</span>
-            <textarea
-              className="min-h-48 w-full rounded-md border border-input bg-white px-3 py-2 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-gold"
-              defaultValue={toEditorText(initialContent)}
-              name="content"
-            />
-          </label>
+          <div className="space-y-1.5">
+            <span className="block text-sm font-semibold text-ink">Contenu</span>
+            <ArticleRichTextEditor content={initialContent} />
+          </div>
           {articleImage?.url && (
             <div className="space-y-1.5">
               <span className="block text-sm font-semibold text-ink">
@@ -998,7 +1239,7 @@ function EditorialForm({
             defaultChecked={article?.isPremium}
           />
           <CheckboxField
-            label="Mettre en avant"
+            label="À la une sur l’accueil (4 articles publiés maximum)"
             name="isFeatured"
             defaultChecked={article?.isFeatured}
           />
@@ -1024,12 +1265,6 @@ function EditorialForm({
             label="Description"
             name="description"
             defaultValue={category?.description ?? ""}
-          />
-          <Field
-            label="Ordre d’affichage"
-            name="order"
-            type="number"
-            defaultValue={category?.order ?? 0}
           />
           <SelectField
             label="Statut"

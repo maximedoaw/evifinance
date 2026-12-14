@@ -47,6 +47,7 @@ const schema = defineSchema({
     userId: v.string(),
     email: v.optional(v.string()),
     name: v.string(),
+    authorName: v.optional(v.string()),
     phone: v.optional(v.string()),
     avatarId: v.optional(v.id("media")),
     bio: v.optional(v.string()),
@@ -109,6 +110,7 @@ const schema = defineSchema({
     searchText: v.string(),
     slug: v.string(),
     excerpt: v.string(),
+    excerptContent: v.optional(v.any()),
     content: v.any(),
     coverImageId: v.optional(v.id("media")),
     coverCaption: v.optional(v.string()),
@@ -127,8 +129,15 @@ const schema = defineSchema({
     updatedAt: v.number(),
   })
     .index("by_slug", ["slug"])
+    .index("by_createdAt", ["createdAt"])
     .index("by_status_publishedAt", ["status", "publishedAt"])
+    .index("by_status_and_isFeatured_and_publishedAt", [
+      "status",
+      "isFeatured",
+      "publishedAt",
+    ])
     .index("by_category", ["categoryId", "publishedAt"])
+    .index("by_category_and_createdAt", ["categoryId", "createdAt"])
     .index("by_category_status_publishedAt", [
       "categoryId",
       "status",

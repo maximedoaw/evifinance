@@ -2,18 +2,14 @@ import Link from "next/link";
 import {
   ArrowDown,
   ArrowUp,
-  Clock3,
   Mail,
 } from "lucide-react";
 
-import {
-  ArticleArtwork,
-  ArticleCard,
-} from "@/components/public/article-card";
 import { CategoryNavigation } from "@/components/public/category-navigation";
 import { Container } from "@/components/public/container";
 import { HomeAdvertisementsSection } from "@/components/public/home-advertisements-section";
 import { HomeCategorySections } from "@/components/public/home-category-sections";
+import { HomeFeaturedSection } from "@/components/public/home-featured-section";
 import { HomeVideosSection } from "@/components/public/home-videos-section";
 import { NewsletterForm } from "@/components/public/newsletter-form";
 import { SectionTitle } from "@/components/public/section-title";
@@ -168,14 +164,10 @@ function categoryHref(category: string) {
 function HeroSection() {
   return (
     <section aria-label="À la une" className="py-7 sm:py-9 lg:py-11">
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,2.1fr)_minmax(270px,1fr)] lg:gap-7">
-        <ArticleCard {...heroLead} variant="feature" />
-        <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
-          {heroBriefs.map((story) => (
-            <HeroBrief key={story.title} {...story} />
-          ))}
-        </div>
-      </div>
+      <HomeFeaturedSection
+        fallbackBriefs={heroBriefs}
+        fallbackLead={heroLead}
+      />
       <div className="mt-5 flex items-center justify-center gap-2" aria-hidden="true">
         <span className="h-2 w-8 rounded-full bg-editorial-accent" />
         <span className="h-2 w-2 rounded-full bg-border" />
@@ -186,42 +178,6 @@ function HeroSection() {
         </span>
       </div>
     </section>
-  );
-}
-
-function HeroBrief({
-  date,
-  href,
-  isPremium = false,
-  title,
-  visual = "business",
-}: {
-  date: string;
-  href: string;
-  isPremium?: boolean;
-  title: string;
-  visual?: "business" | "finance" | "government" | "technology" | "energy" | "ranking";
-}) {
-  return (
-    <article className="group grid min-w-0 grid-cols-[36%_1fr] overflow-hidden rounded-lg border border-border bg-white shadow-sm transition-shadow hover:shadow-md sm:grid-cols-1 lg:grid-cols-[36%_1fr]">
-      <div className="relative min-h-32 overflow-hidden sm:aspect-[1.8] sm:min-h-0 lg:aspect-auto">
-        <ArticleArtwork feature={false} visual={visual} />
-        {isPremium && (
-          <span className="absolute left-2 top-2 z-10 rounded bg-editorial-accent px-1.5 py-0.5 text-[9px] font-extrabold text-brand">
-            E
-          </span>
-        )}
-      </div>
-      <div className="flex min-w-0 flex-col items-start p-3 sm:p-3.5">
-        <h2 className="line-clamp-3 text-sm font-bold leading-snug text-ink transition-colors group-hover:text-editorial-accent sm:text-[15px] lg:text-sm">
-          <Link href={href}>{title}</Link>
-        </h2>
-        <p className="mt-auto flex items-center gap-1.5 pt-3 text-[10px] font-medium uppercase tracking-wide text-meta">
-          <Clock3 className="h-3 w-3" />
-          {date}
-        </p>
-      </div>
-    </article>
   );
 }
 

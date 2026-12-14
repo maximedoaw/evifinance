@@ -10,11 +10,13 @@ import {
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { ArticleRichText } from "@/components/public/article-rich-text";
 import { cn } from "@/lib/utils";
 
 type ArticleCardProps = {
   date?: string;
   excerpt?: string;
+  excerptContent?: unknown;
   href: string;
   image?: {
     alt: string;
@@ -62,6 +64,7 @@ const artworkStyles = {
 function ArticleCard({
   date,
   excerpt,
+  excerptContent,
   href,
   image,
   isPremium = false,
@@ -148,17 +151,27 @@ function ArticleCard({
             {title}
           </Link>
         </h3>
-        {excerpt && (
+        {excerptContent ? (
+          <ArticleRichText
+            className={cn(
+              "max-w-full text-foreground/80",
+              isFeature && "text-white/90",
+              !isFeature && "line-clamp-2",
+            )}
+            compact
+            content={excerptContent}
+          />
+        ) : excerpt ? (
           <p
             className={cn(
               "text-sm leading-relaxed text-foreground/80",
               !isFeature && "line-clamp-2",
-              isFeature && "text-white/90"
+              isFeature && "text-white/90",
             )}
           >
             {excerpt}
           </p>
-        )}
+        ) : null}
         {date && (
           <p
             className={cn(

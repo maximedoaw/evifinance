@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import {
   ChevronDown,
   LogOut,
+  Settings,
   ShieldCheck,
   UserRound,
 } from "lucide-react";
@@ -119,6 +120,13 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
             </span>
           </div>
           <DropdownMenuSeparator />
+          <DropdownMenuItem
+            className="px-3 py-2"
+            render={<Link href="/settings" />}
+          >
+            <Settings aria-hidden="true" className="size-4" />
+            Paramètres du rédacteur
+          </DropdownMenuItem>
           {isAdmin === true && (
             <DropdownMenuItem
               className="px-3 py-2"

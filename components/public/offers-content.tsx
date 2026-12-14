@@ -26,7 +26,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { api } from "@/convex/_generated/api";
 
-const whatsappNumber = "237697450063";
+const whatsappNumber = "237640994610";
 
 const offerOptions = [
   {

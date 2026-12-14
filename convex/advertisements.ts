@@ -42,9 +42,9 @@ function normalizeDestinationUrl(value: string) {
     try {
       const internalUrl = new URL(
         trimmed,
-        "https://evifinance.internal.invalid",
+        "https://Axe Capital.internal.invalid",
       );
-      if (internalUrl.origin !== "https://evifinance.internal.invalid") {
+      if (internalUrl.origin !== "https://Axe Capital.internal.invalid") {
         throw new Error("Destination is not a local path.");
       }
       return `${internalUrl.pathname}${internalUrl.search}${internalUrl.hash}`;

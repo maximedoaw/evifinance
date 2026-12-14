@@ -132,6 +132,7 @@ export function CategoryPageContent({ slug }: { slug: string }) {
 function toArticleCardProps(article: {
   title: string;
   excerpt: string;
+  excerptContent: unknown;
   slug: string;
   publishedAt: number | null;
   isPremium: boolean;
@@ -146,6 +147,7 @@ function toArticleCardProps(article: {
         }).format(article.publishedAt)
       : "Publication récente",
     excerpt: article.excerpt,
+    excerptContent: article.excerptContent,
     href: `/${article.slug}`,
     image: article.coverUrl
       ? {

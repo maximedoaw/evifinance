@@ -59,7 +59,9 @@ export function AdminDashboard() {
     isSuperAdmin || access?.permissions.includes(permission) === true;
   const articles = usePaginatedQuery(
     api.adminEditorial.listArticles,
-    canAccess("articles") ? { searchTerm: "" } : "skip",
+    canAccess("articles")
+      ? { searchTerm: "", categoryId: null, sortDirection: "desc" }
+      : "skip",
     { initialNumItems: 5 },
   );
   const profiles = usePaginatedQuery(

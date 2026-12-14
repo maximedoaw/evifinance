@@ -18,6 +18,7 @@ const searchResultValidator = v.object({
 const publicArticleValidator = v.object({
   title: v.string(),
   excerpt: v.string(),
+  excerptContent: v.any(),
   slug: v.string(),
   category: v.string(),
   publishedAt: v.union(v.number(), v.null()),
@@ -167,25 +168,61 @@ export const listPublicCategories = query({
   },
 });
 
-export const getHomeCategorySections = query({
+export const getFeaturedArticles = query({
   args: {},
-  returns: v.array(
+  returns: v.array(publicArticleValidator),
+  handler: async (ctx) => {
+    const articles = await ctx.db
+      .query("articles")
+      .withIndex("by_status_and_isFeatured_and_publishedAt", (q) =>
+        q.eq("status", "published").eq("isFeatured", true),
+      )
+      .order("desc")
+      .take(4);
+
+    return await Promise.all(
+      articles.map(async (article) => {
+        const [category, cover] = await Promise.all([
+          ctx.db.get(article.categoryId),
+          article.coverImageId
+            ? ctx.db.get(article.coverImageId)
+            : Promise.resolve(null),
+        ]);
+        return {
+          title: article.title,
+          excerpt: article.excerpt,
+          excerptContent: article.excerptContent ?? null,
+          slug: article.slug,
+          category: category?.name ?? "Économie",
+          publishedAt: article.publishedAt ?? null,
+          isPremium: article.isPremium,
+          coverUrl: cover ? await ctx.storage.getUrl(cover.storageId) : null,
+          coverAlt: cover?.alt ?? null,
+        };
+      }),
+    );
+  },
+});
+
+export const getHomeCategorySections = query({
+  args: { paginationOpts: paginationOptsValidator },
+  returns: paginationResultValidator(
     v.object({
       category: publicCategoryValidator,
       articles: v.array(publicArticleValidator),
     }),
   ),
-  handler: async (ctx) => {
-    const categories = await ctx.db
+  handler: async (ctx, args) => {
+    const results = await ctx.db
       .query("categories")
       .withIndex("by_status_showOnHome_order", (q) =>
         q.eq("status", "published").eq("showOnHome", true),
       )
       .order("asc")
-      .take(12);
+      .paginate(args.paginationOpts);
 
-    return await Promise.all(
-      categories.map(async (category) => {
+    const page = await Promise.all(
+      results.page.map(async (category) => {
         const articles = await ctx.db
           .query("articles")
           .withIndex("by_category_status_publishedAt", (q) =>
@@ -201,6 +238,7 @@ export const getHomeCategorySections = query({
             return {
               title: article.title,
               excerpt: article.excerpt,
+              excerptContent: article.excerptContent ?? null,
               slug: article.slug,
               category: category.name,
               publishedAt: article.publishedAt ?? null,
@@ -221,6 +259,8 @@ export const getHomeCategorySections = query({
         };
       }),
     );
+
+    return { ...results, page };
   },
 });
 
@@ -275,6 +315,7 @@ export const listPublishedArticlesByCategory = query({
         return {
           title: article.title,
           excerpt: article.excerpt,
+          excerptContent: article.excerptContent ?? null,
           slug: article.slug,
           category: category.name,
           publishedAt: article.publishedAt ?? null,
@@ -295,6 +336,7 @@ export const getPublishedArticleForReader = query({
     v.object({
       title: v.string(),
       excerpt: v.string(),
+      authorName: v.string(),
       category: v.string(),
       categorySlug: v.union(v.string(), v.null()),
       publishedAt: v.union(v.number(), v.null()),
@@ -316,12 +358,18 @@ export const getPublishedArticleForReader = query({
     }
 
     const user = await getCurrentAppUser(ctx);
-    const profile = user
-      ? await ctx.db
-          .query("profiles")
-          .withIndex("by_user", (q) => q.eq("userId", user.appUserId))
-          .unique()
-      : null;
+    const [profile, authorProfile] = await Promise.all([
+      user
+        ? ctx.db
+            .query("profiles")
+            .withIndex("by_user", (q) => q.eq("userId", user.appUserId))
+            .unique()
+        : Promise.resolve(null),
+      ctx.db
+        .query("profiles")
+        .withIndex("by_user", (q) => q.eq("userId", article.authorId))
+        .unique(),
+    ]);
     const membershipTier: "free" | "premium" =
       profile?.status === "active" && profile.membershipTier === "premium"
         ? "premium"
@@ -332,6 +380,12 @@ export const getPublishedArticleForReader = query({
     return {
       title: article.title,
       excerpt: article.excerpt,
+      authorName:
+        authorProfile?.status === "active"
+          ? authorProfile.authorName?.trim() ||
+            authorProfile.name.trim() ||
+            "Rédaction Axe Capital"
+          : "Rédaction Axe Capital",
       category: category?.name ?? "Économie",
       categorySlug: category?.slug ?? null,
       publishedAt: article.publishedAt ?? null,
