@@ -1,5 +1,6 @@
 import { internalMutation } from "./_generated/server";
 import { v } from "convex/values";
+import { demoMagazines } from "./demoMagazines";
 
 const demoArticles = [
   {
@@ -334,59 +335,6 @@ const demoArticles = [
   },
 ] as const;
 
-const demoMagazines = [
-  {
-    type: "special",
-    title: "Panorama des économies africaines",
-    summary: "Maquette fictive consacrée aux grandes tendances économiques du continent.",
-  },
-  {
-    type: "biweekly",
-    title: "Entreprendre en Afrique centrale",
-    summary: "Numéro de démonstration sur les parcours et outils des entrepreneurs.",
-  },
-  {
-    type: "special",
-    title: "Banques, finance et inclusion",
-    summary: "Dossier fictif sur les services financiers et l’accès au financement.",
-  },
-  {
-    type: "biweekly",
-    title: "Énergies et transitions",
-    summary: "Maquette éditoriale autour des scénarios énergétiques de demain.",
-  },
-  {
-    type: "special",
-    title: "Mines, ressources et territoires",
-    summary: "Numéro fictif sur la gouvernance et la transformation des ressources.",
-  },
-  {
-    type: "biweekly",
-    title: "Transports et nouvelles routes",
-    summary: "Dossier de démonstration sur la logistique et les échanges régionaux.",
-  },
-  {
-    type: "special",
-    title: "Assurance et gestion des risques",
-    summary: "Maquette fictive présentant des enjeux de protection des ménages et des entreprises.",
-  },
-  {
-    type: "biweekly",
-    title: "Télécoms et économie numérique",
-    summary: "Numéro de démonstration consacré aux usages et services numériques.",
-  },
-  {
-    type: "special",
-    title: "Politiques publiques en pratique",
-    summary: "Dossier fictif sur les budgets, les services publics et l’évaluation.",
-  },
-  {
-    type: "biweekly",
-    title: "PME, marchés et innovation",
-    summary: "Maquette éditoriale sur les stratégies de croissance des petites entreprises.",
-  },
-] as const;
-
 const slugify = (value: string) =>
   value
     .trim()
@@ -435,7 +383,7 @@ export const seed = internalMutation({
           "Note de démonstration : cet article est entièrement fictif et ne décrit aucun événement réel.",
           angle,
           "Cette hypothèse permet d’illustrer les questions économiques et les choix de gestion qui pourraient se poser dans un tel contexte. Les éléments présentés ne correspondent à aucune entreprise, décision ni donnée réelle.",
-          "Ce contenu sert uniquement à tester l’affichage éditorial Axe Capital. Il ne constitue ni une information d’actualité, ni une prévision, ni un conseil en investissement.",
+          "Ce contenu sert uniquement à tester l’affichage éditorial Axe Eco. Il ne constitue ni une information d’actualité, ni une prévision, ni un conseil en investissement.",
         ].join("\n\n");
         const publishedAt = now - articleIndex * 60 * 60 * 1000;
 
@@ -446,7 +394,7 @@ export const seed = internalMutation({
           excerpt: fictionalExcerpt,
           content,
           categoryId: category._id,
-          authorId: "Axe Capital-demo",
+          authorId: "Axe Eco-demo",
           status: "published",
           isPremium: index % 2 === 1,
           isFeatured: false,

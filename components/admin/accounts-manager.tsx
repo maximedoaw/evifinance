@@ -66,6 +66,7 @@ const adminPermissionOptions: {
   { id: "breakingNews", label: "Brèves d’actualité" },
   { id: "videos", label: "Vidéos YouTube" },
   { id: "advertisements", label: "Publicités" },
+  { id: "magazines", label: "Magazines" },
   { id: "profiles", label: "Profils" },
   { id: "roles", label: "Rôles" },
   { id: "subscriptions", label: "Abonnements" },
@@ -363,7 +364,7 @@ export function AccountsManager() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.15em] text-editorial-accent">
-            Axe Capital · Administration
+            Axe Eco · Administration
           </p>
           <h1
             className="mt-1 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl"

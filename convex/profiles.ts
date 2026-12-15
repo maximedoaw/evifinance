@@ -25,7 +25,7 @@ export const getMyAuthorSettings = query({
       profile?.name.trim() ||
       user.identity.name?.trim() ||
       user.identity.email?.split("@")[0] ||
-      "Rédaction Axe Capital";
+      "Rédaction Axe Eco";
     const customName = profile?.authorName?.trim();
 
     return {
@@ -69,7 +69,7 @@ export const updateMyAuthorName = mutation({
         .join(" ")
         .trim() ||
       user.identity.email?.split("@")[0] ||
-      "Rédaction Axe Capital";
+      "Rédaction Axe Eco";
     await ctx.db.insert("profiles", {
       userId: user.appUserId,
       ...(user.identity.email ? { email: user.identity.email } : {}),

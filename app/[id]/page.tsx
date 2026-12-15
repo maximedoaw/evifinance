@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
+import { cacheLife } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowUp, Mail } from "lucide-react";
+import { ConvexHttpClient } from "convex/browser";
 
 import { ArticleReader } from "@/components/public/article-reader";
 import { Container } from "@/components/public/container";
 import { NewsletterForm } from "@/components/public/newsletter-form";
 import { SectionTitle } from "@/components/public/section-title";
+import { api } from "@/convex/_generated/api";
 
 type ArticlePageProps = {
   params: Promise<{ id: string }>;
@@ -65,10 +68,40 @@ function getArticle(id: string) {
   };
 }
 
+async function getPublishedArticleMetadata(slug: string) {
+  "use cache";
+  cacheLife("minutes");
+
+  const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL;
+  if (!convexUrl) {
+    throw new Error("Missing NEXT_PUBLIC_CONVEX_URL.");
+  }
+  const convex = new ConvexHttpClient(convexUrl);
+  return await convex.query(api.search.getPublicArticleMetadata, { slug });
+}
+
 export async function generateMetadata({
   params,
 }: ArticlePageProps): Promise<Metadata> {
   const { id } = await params;
+  const publishedArticle = await getPublishedArticleMetadata(id);
+  if (publishedArticle) {
+    return {
+      title: publishedArticle.title,
+      description: publishedArticle.description,
+      keywords:
+        publishedArticle.keywords.length > 0
+          ? publishedArticle.keywords
+          : undefined,
+      alternates: publishedArticle.canonicalUrl
+        ? { canonical: publishedArticle.canonicalUrl }
+        : undefined,
+      robots: publishedArticle.noIndex
+        ? { index: false, follow: true }
+        : undefined,
+    };
+  }
+
   const article = getArticle(id);
 
   return {
@@ -112,19 +145,6 @@ async function ArticleContent({ params }: ArticlePageProps) {
                 </p>
               </div>
 
-              <nav aria-label="Tags de l’article" className="mt-6 flex flex-wrap gap-2">
-                {["Économie africaine", "Investissement", "Entreprises"].map(
-                  (tag) => (
-                    <Link
-                      className="rounded-md bg-secondary px-3 py-2 text-xs font-bold text-ink transition-colors hover:bg-cyan/15"
-                      href="/"
-                      key={tag}
-                    >
-                      {tag}
-                    </Link>
-                  )
-                )}
-              </nav>
             </article>
 
             <ArticleSidebar />
@@ -215,7 +235,7 @@ function ArticleSidebar() {
 
       <section className="editorial-card p-5 text-center sm:p-6">
         <Mail className="mx-auto h-7 w-7 text-editorial-accent" />
-        <h2 className="mt-3 text-base font-bold text-ink">Newsletter Axe Capital</h2>
+        <h2 className="mt-3 text-base font-bold text-ink">Newsletter Axe Eco</h2>
         <p className="mt-2 text-sm leading-relaxed text-meta">
           Recevez notre briefing économique quotidien directement dans votre
           boîte mail.

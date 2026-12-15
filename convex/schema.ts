@@ -30,6 +30,7 @@ const adminPermission = v.union(
   v.literal("breakingNews"),
   v.literal("videos"),
   v.literal("advertisements"),
+  v.literal("magazines"),
   v.literal("profiles"),
   v.literal("roles"),
   v.literal("subscriptions"),
@@ -345,6 +346,7 @@ const schema = defineSchema({
     issueDate: v.number(),
     coverImageId: v.optional(v.id("media")),
     pdfStorageId: v.optional(v.id("_storage")),
+    isPremium: v.optional(v.boolean()),
     summary: v.optional(v.string()),
     price: v.optional(v.number()),
     currency: v.optional(v.string()),
@@ -352,6 +354,8 @@ const schema = defineSchema({
     createdAt: v.number(),
   })
     .index("by_slug", ["slug"])
+    .index("by_createdAt", ["createdAt"])
+    .index("by_pdfStorageId", ["pdfStorageId"])
     .index("by_status_and_issueDate", ["status", "issueDate"]),
 
   folders: defineTable({

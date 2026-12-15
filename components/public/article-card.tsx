@@ -216,7 +216,7 @@ export function ArticleArtwork({
       />
       {!feature && (
         <span className="absolute bottom-4 left-4 text-[10px] font-semibold uppercase tracking-[0.22em] text-white/80">
-          Axe Capital · Actualité
+          Axe Eco · Actualité
         </span>
       )}
     </div>

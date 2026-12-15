@@ -68,7 +68,7 @@ export function HomeAdvertisementsSection() {
                     />
                   ) : (
                     <span className="flex h-full items-center justify-center bg-gradient-to-br from-brand to-cyan text-xs font-extrabold text-white">
-                      Axe Capital
+                      Axe Eco
                     </span>
                   )}
                 </span>

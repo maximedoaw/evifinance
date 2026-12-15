@@ -25,6 +25,7 @@ export const getCurrentUserAccess = query({
         v.literal("breakingNews"),
         v.literal("videos"),
         v.literal("advertisements"),
+        v.literal("magazines"),
         v.literal("profiles"),
         v.literal("roles"),
         v.literal("subscriptions"),

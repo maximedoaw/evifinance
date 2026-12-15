@@ -37,10 +37,10 @@ export default function StyleguidePage() {
       <Container className="space-y-12">
         <header className="border-b border-border pb-8">
           <p className="mb-3 text-sm font-semibold uppercase tracking-[0.16em] text-editorial-accent">
-            Axe Capital · Design system
+            Axe Eco · Design system
           </p>
           <h1 className="max-w-3xl text-3xl font-extrabold tracking-tight text-ink sm:text-5xl">
-            Styleguide — palette Axe Capital
+            Styleguide — palette Axe Eco
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-meta">
             Tokens et composants éditoriaux de base, inspirés des captures de
@@ -74,7 +74,7 @@ export default function StyleguidePage() {
               L’économie en mouvement
             </p>
             <p className="max-w-3xl text-base leading-relaxed text-ink sm:text-lg">
-              Axe Capital décrypte l’actualité économique et financière du
+              Axe Eco décrypte l’actualité économique et financière du
               Cameroun et de l’Afrique centrale.
             </p>
             <p className="text-sm font-medium uppercase tracking-wide text-meta">

@@ -5,6 +5,7 @@ import { Geist_Mono, Poppins } from "next/font/google";
 import { BreakingTicker } from "@/components/public/breaking-ticker";
 import { SiteHeader } from "@/components/public/site-header";
 import { ScrollProgress } from "@/components/public/scroll-progress";
+import { BrowserNotificationPrompt } from "@/components/public/browser-notification-prompt";
 import { ConvexClientProvider } from "@/components/convex-client-provider";
 import { CopyProtection } from "@/components/copy-protection";
 import "./globals.css";
@@ -22,8 +23,8 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Axe Capital — L'information économique et financière de la zone franc africaine",
-    template: "%s | Axe Capital",
+    default: "Axe Eco — L'information économique et financière de la zone franc africaine",
+    template: "%s | Axe Eco",
   },
   description:
     "L'actualité économique et financière du Cameroun et de l'Afrique centrale.",
@@ -43,6 +44,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <SiteHeader />
             <BreakingTicker />
             {children}
+            <BrowserNotificationPrompt />
           </ConvexClientProvider>
         </ClerkProvider>
       </body>

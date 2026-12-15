@@ -92,7 +92,7 @@ const resourceInfo: Record<
 > = {
   articles: {
     title: "Articles",
-    description: "Rédigez, classez et publiez les articles Axe Capital.",
+    description: "Rédigez, classez et publiez les articles Axe Eco.",
     noun: "article",
     icon: FileText,
   },
@@ -185,12 +185,22 @@ export function EditorialManager({
     { initialNumItems: 20 },
   );
   const categoryOptions = useQuery(api.adminEditorial.listCategoryOptions, {});
+  const articleTagOptions = useQuery(
+    api.adminEditorial.listArticleTagOptions,
+    resource === "articles" ? {} : "skip",
+  );
   const selectedArticle = articlesPage.results.find(
     (item) => item._id === editingId,
   );
   const selectedPage = pagesPage.results.find((item) => item._id === editingId);
   const articleDetail = useQuery(
     api.adminEditorial.getArticleForEdit,
+    resource === "articles" && selectedArticle
+      ? { articleId: selectedArticle._id }
+      : "skip",
+  );
+  const articleTagIds = useQuery(
+    api.adminEditorial.getArticleTagIdsForEdit,
     resource === "articles" && selectedArticle
       ? { articleId: selectedArticle._id }
       : "skip",
@@ -377,6 +387,14 @@ export function EditorialManager({
           isFeatured: checked("isFeatured"),
           isPinned: checked("isPinned"),
           readingTime: Number(value("readingTime")),
+          tagIds: Array.from(
+            new Set(
+              formData
+                .getAll("tagIds")
+                .filter((tagId): tagId is string => typeof tagId === "string")
+                .map((tagId) => tagId as Id<"tags">),
+            ),
+          ),
         };
         if (selectedArticle) {
           await updateArticle({
@@ -537,7 +555,8 @@ export function EditorialManager({
   };
   const isEditingDetailLoading =
     Boolean(editingId) &&
-    ((resource === "articles" && articleDetail === undefined) ||
+    ((resource === "articles" &&
+      (articleDetail === undefined || articleTagIds === undefined)) ||
       (resource === "pages" && pageDetail === undefined));
   const pendingActionTitle =
     rows.find((row) => row.id === pendingAction?.id)?.title ?? info.noun;
@@ -555,7 +574,7 @@ export function EditorialManager({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.15em] text-editorial-accent">
-            Axe Capital · Administration
+            Axe Eco · Administration
           </p>
           <h1
             className="mt-1 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl"
@@ -883,7 +902,12 @@ export function EditorialManager({
             <EditorialForm
               key={editorSession}
               articleImage={articleImage}
+              articleTagsLoading={
+                resource === "articles" && articleTagOptions === undefined
+              }
               categories={categories}
+              articleTags={articleTagOptions ?? []}
+              selectedArticleTagIds={articleTagIds ?? []}
               errorMessage={errorMessage}
               isEditing={Boolean(editingId)}
               isSaving={isSaving}
@@ -1089,20 +1113,26 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 function EditorialForm({
+  articleTags,
+  articleTagsLoading,
   articleImage,
   resource,
   item,
   categories,
+  selectedArticleTagIds,
   isEditing,
   isSaving,
   errorMessage,
   onSubmit,
   onCancel,
 }: {
+  articleTags: TagSummary[];
+  articleTagsLoading: boolean;
   articleImage: { url: string; alt: string } | null | undefined;
   resource: EditorialResource;
   item: FormItem;
   categories: CategorySummary[];
+  selectedArticleTagIds: Id<"tags">[];
   isEditing: boolean;
   isSaving: boolean;
   errorMessage: string | null;
@@ -1118,6 +1148,11 @@ function EditorialForm({
   const [titleValue, setTitleValue] = useState(
     article?.title ?? category?.name ?? "",
   );
+  const [selectedTagIds, setSelectedTagIds] = useState<Id<"tags">[]>(
+    selectedArticleTagIds,
+  );
+  const [tagSearch, setTagSearch] = useState("");
+  const normalizedTagSearch = tagSearch.trim().toLocaleLowerCase("fr");
 
   return (
     <form className="mt-5 space-y-4" onSubmit={onSubmit}>
@@ -1170,6 +1205,94 @@ function EditorialForm({
               </span>
             )}
           </label>
+          <div className="space-y-3 rounded-xl border border-border bg-secondary/30 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-ink">
+                  Mots-clés / tags SEO
+                </h3>
+                <p className="mt-1 text-xs leading-5 text-meta">
+                  Choisissez jusqu’à 8 termes précis et directement liés à
+                  l’article.
+                </p>
+              </div>
+              <span className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-meta">
+                {selectedTagIds.length}/8
+              </span>
+            </div>
+            {selectedTagIds.map((tagId) => (
+              <input key={tagId} name="tagIds" type="hidden" value={tagId} />
+            ))}
+            <Input
+              aria-label="Rechercher un tag"
+              className="h-10 bg-white"
+              onChange={(event) => setTagSearch(event.target.value)}
+              placeholder="Rechercher un tag existant"
+              type="search"
+              value={tagSearch}
+            />
+            {articleTagsLoading ? (
+              <p className="text-xs text-meta">Chargement des tags…</p>
+            ) : articleTags.length === 0 ? (
+              <p className="text-xs leading-5 text-meta">
+                Aucun tag n’est disponible.{" "}
+                <Link
+                  className="font-semibold text-editorial-accent underline underline-offset-2"
+                  href="/admin/editorial/tags"
+                  target="_blank"
+                >
+                  Créer des tags
+                </Link>{" "}
+                avant de les associer à cet article.
+              </p>
+            ) : (
+              <div className="grid max-h-52 gap-1 overflow-y-auto rounded-lg border border-border bg-white p-2 sm:grid-cols-2">
+                {articleTags.map((tag) => {
+                  const isSelected = selectedTagIds.includes(tag._id);
+                  const isVisible =
+                    !normalizedTagSearch ||
+                    tag.name.toLocaleLowerCase("fr").includes(normalizedTagSearch) ||
+                    tag.slug.toLocaleLowerCase("fr").includes(normalizedTagSearch);
+                  return (
+                    <label
+                      className="flex min-h-10 items-center gap-2 rounded-md px-2 text-sm text-ink hover:bg-secondary"
+                      hidden={!isVisible}
+                      key={tag._id}
+                    >
+                      <input
+                        checked={isSelected}
+                        className="size-4 shrink-0 accent-brand"
+                        disabled={!isSelected && selectedTagIds.length >= 8}
+                        onChange={(event) => {
+                          setSelectedTagIds((current) =>
+                            event.target.checked
+                              ? [...current, tag._id]
+                              : current.filter((id) => id !== tag._id),
+                          );
+                        }}
+                        type="checkbox"
+                      />
+                      <span className="truncate">{tag.name}</span>
+                    </label>
+                  );
+                })}
+                {normalizedTagSearch &&
+                  !articleTags.some(
+                    (tag) =>
+                      tag.name
+                        .toLocaleLowerCase("fr")
+                        .includes(normalizedTagSearch) ||
+                      tag.slug
+                        .toLocaleLowerCase("fr")
+                        .includes(normalizedTagSearch),
+                  ) && (
+                  <p className="col-span-full px-2 py-3 text-xs text-meta">
+                    Aucun tag ne correspond à cette recherche.
+                  </p>
+                  )}
+              </div>
+            )}
+          </div>
           <SelectField
             label="Statut"
             name="status"

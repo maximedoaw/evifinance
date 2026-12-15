@@ -5,8 +5,8 @@ import { LayoutGrid, Table2 } from "lucide-react";
 
 type AdminListView = "table" | "grid";
 
-const storageKey = "Axe Capital-admin-list-view";
-const changeEvent = "Axe Capital-admin-list-view-change";
+const storageKey = "Axe Eco-admin-list-view";
+const changeEvent = "Axe Eco-admin-list-view-change";
 
 function subscribe(onStoreChange: () => void) {
   window.addEventListener("storage", onStoreChange);

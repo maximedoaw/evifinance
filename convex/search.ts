@@ -40,6 +40,12 @@ const publicMagazineValidator = v.object({
   slug: v.string(),
   issueDate: v.number(),
   summary: v.union(v.string(), v.null()),
+  isPremium: v.boolean(),
+  price: v.union(v.number(), v.null()),
+  currency: v.union(v.string(), v.null()),
+  coverUrl: v.union(v.string(), v.null()),
+  coverAlt: v.union(v.string(), v.null()),
+  hasPdf: v.boolean(),
 });
 
 const currentMembershipValidator = v.object({
@@ -88,14 +94,27 @@ export const listPublicMagazines = query({
       .order("desc")
       .take(30);
 
-    return magazines.map((magazine) => ({
-      type: magazine.type,
-      issueNumber: magazine.issueNumber,
-      title: magazine.title,
-      slug: magazine.slug,
-      issueDate: magazine.issueDate,
-      summary: magazine.summary ?? null,
-    }));
+    return await Promise.all(
+      magazines.map(async (magazine) => {
+        const cover = magazine.coverImageId
+          ? await ctx.db.get(magazine.coverImageId)
+          : null;
+        return {
+          type: magazine.type,
+          issueNumber: magazine.issueNumber,
+          title: magazine.title,
+          slug: magazine.slug,
+          issueDate: magazine.issueDate,
+          summary: magazine.summary ?? null,
+          isPremium: magazine.isPremium ?? false,
+          price: magazine.price ?? null,
+          currency: magazine.currency ?? null,
+          coverUrl: cover ? await ctx.storage.getUrl(cover.storageId) : null,
+          coverAlt: cover?.alt ?? null,
+          hasPdf: magazine.pdfStorageId !== undefined,
+        };
+      }),
+    );
   },
 });
 
@@ -342,6 +361,12 @@ export const getPublishedArticleForReader = query({
       publishedAt: v.union(v.number(), v.null()),
       readingTime: v.number(),
       isPremium: v.boolean(),
+      tags: v.array(
+        v.object({
+          name: v.string(),
+          slug: v.string(),
+        }),
+      ),
       membershipTier: v.union(v.literal("free"), v.literal("premium")),
       hasAccess: v.boolean(),
       content: v.any(),
@@ -358,7 +383,7 @@ export const getPublishedArticleForReader = query({
     }
 
     const user = await getCurrentAppUser(ctx);
-    const [profile, authorProfile] = await Promise.all([
+    const [profile, authorProfile, tagRelations] = await Promise.all([
       user
         ? ctx.db
             .query("profiles")
@@ -369,6 +394,10 @@ export const getPublishedArticleForReader = query({
         .query("profiles")
         .withIndex("by_user", (q) => q.eq("userId", article.authorId))
         .unique(),
+      ctx.db
+        .query("articleTags")
+        .withIndex("by_article", (q) => q.eq("articleId", article._id))
+        .take(8),
     ]);
     const membershipTier: "free" | "premium" =
       profile?.status === "active" && profile.membershipTier === "premium"
@@ -376,6 +405,12 @@ export const getPublishedArticleForReader = query({
         : "free";
     const hasAccess = !article.isPremium || membershipTier === "premium";
     const category = await ctx.db.get(article.categoryId);
+    const tags = await Promise.all(
+      tagRelations.map(async (relation) => {
+        const tag = await ctx.db.get(relation.tagId);
+        return tag ? { name: tag.name, slug: tag.slug } : null;
+      }),
+    );
 
     return {
       title: article.title,
@@ -384,16 +419,59 @@ export const getPublishedArticleForReader = query({
         authorProfile?.status === "active"
           ? authorProfile.authorName?.trim() ||
             authorProfile.name.trim() ||
-            "Rédaction Axe Capital"
-          : "Rédaction Axe Capital",
+            "Rédaction Axe Eco"
+          : "Rédaction Axe Eco",
       category: category?.name ?? "Économie",
       categorySlug: category?.slug ?? null,
       publishedAt: article.publishedAt ?? null,
       readingTime: article.readingTime,
       isPremium: article.isPremium,
+      tags: tags.filter((tag): tag is NonNullable<typeof tag> => tag !== null),
       membershipTier,
       hasAccess,
       content: hasAccess ? article.content : null,
+    };
+  },
+});
+
+export const getPublicArticleMetadata = query({
+  args: { slug: v.string() },
+  returns: v.union(
+    v.object({
+      title: v.string(),
+      description: v.string(),
+      keywords: v.array(v.string()),
+      canonicalUrl: v.union(v.string(), v.null()),
+      noIndex: v.boolean(),
+    }),
+    v.null(),
+  ),
+  handler: async (ctx, args) => {
+    const article = await ctx.db
+      .query("articles")
+      .withIndex("by_slug", (q) => q.eq("slug", args.slug))
+      .unique();
+    if (!article || article.status !== "published") {
+      return null;
+    }
+
+    const relations = await ctx.db
+      .query("articleTags")
+      .withIndex("by_article", (q) => q.eq("articleId", article._id))
+      .take(8);
+    const tags = await Promise.all(
+      relations.map(async (relation) => {
+        const tag = await ctx.db.get(relation.tagId);
+        return tag?.name ?? null;
+      }),
+    );
+
+    return {
+      title: article.seo?.title?.trim() || article.title,
+      description: article.seo?.description?.trim() || article.excerpt,
+      keywords: tags.filter((tag): tag is string => tag !== null),
+      canonicalUrl: article.seo?.canonicalUrl ?? null,
+      noIndex: article.seo?.noIndex ?? false,
     };
   },
 });

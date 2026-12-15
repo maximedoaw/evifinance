@@ -7,7 +7,7 @@ import { Container } from "@/components/public/container";
 export const metadata: Metadata = {
   title: "Abonnements",
   description:
-    "Découvrez les formules EcoMembre, Premium, Digital + Papier, Entreprises et Kiosque d’Axe Capital.",
+    "Découvrez les formules EcoMembre, Premium, Digital + Papier, Entreprises et Kiosque d’Axe Eco.",
 };
 
 type OffersPageProps = {

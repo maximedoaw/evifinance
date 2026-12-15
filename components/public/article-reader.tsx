@@ -12,7 +12,7 @@ import { api } from "@/convex/_generated/api";
 const fallbackParagraphs = [
   "Les évolutions récentes du secteur illustrent l’ampleur des transformations à l’œuvre sur les marchés africains. Les investisseurs suivent avec attention les nouvelles capacités de production et leur effet sur les échanges régionaux.",
   "Au-delà des chiffres annoncés, cette actualité met en lumière les enjeux de financement, de logistique et d’accès aux infrastructures. Plusieurs acteurs économiques cherchent à renforcer les chaînes de valeur locales et à répondre à une demande en croissance.",
-  "Les prochaines étapes dépendront notamment de la concrétisation des investissements et de l’évolution de l’environnement économique. Axe Capital suivra ces développements et leurs répercussions pour les entreprises et les ménages.",
+  "Les prochaines étapes dépendront notamment de la concrétisation des investissements et de l’évolution de l’environnement économique. Axe Eco suivra ces développements et leurs répercussions pour les entreprises et les ménages.",
 ];
 
 export function ArticleReader({
@@ -39,7 +39,7 @@ export function ArticleReader({
   const title = article?.title ?? fallback.title;
   const category = article?.category ?? fallback.category;
   const excerpt = article?.excerpt ?? fallback.excerpt;
-  const authorName = article?.authorName ?? "Rédaction Axe Capital";
+  const authorName = article?.authorName ?? "Rédaction Axe Eco";
   const categoryHref = article?.categorySlug
     ? `/categories/${article.categorySlug}`
     : "/";
@@ -85,13 +85,13 @@ export function ArticleReader({
             : "Publication récente"}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <Clock3 className="size-4" />
-          Temps de lecture : {article?.readingTime ?? 3} min
+          <UserRound aria-hidden="true" className="size-4" />
+          Rédigé par : <span className="font-semibold text-ink">{authorName}</span>
         </span>
       </div>
 
       <Button className="mt-6 h-10" type="button">
-        Installer l’application mobile Axe Capital
+        Installer l’application mobile Axe Eco
       </Button>
 
       <ArticleCover
@@ -111,15 +111,24 @@ export function ArticleReader({
         </div>
       )}
 
-      <footer className="mt-10 border-t border-border pt-5">
-        <p className="text-xs font-semibold uppercase tracking-wide text-meta">
-          Rédigé par
-        </p>
-        <p className="mt-2 inline-flex items-center gap-2 text-sm font-bold text-ink">
-          <UserRound aria-hidden="true" className="size-4 text-editorial-accent" />
-          {authorName}
-        </p>
-      </footer>
+      {article && article.tags.length > 0 && (
+        <nav aria-label="Mots-clés de l’article" className="mt-8">
+          <h2 className="text-xs font-bold uppercase tracking-wide text-meta">
+            Mots-clés
+          </h2>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {article.tags.map((tag) => (
+              <li
+                className="rounded-full border border-border bg-secondary px-3 py-1.5 text-xs font-semibold text-ink"
+                key={tag.slug}
+              >
+                {tag.name}
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+
     </>
   );
 }
@@ -133,7 +142,7 @@ function PremiumCallout({ slug }: { slug: string }) {
       className="my-9 rounded-2xl border border-gold/30 bg-brand px-5 py-8 text-center text-white shadow-xl sm:px-10 sm:py-12 lg:px-14"
     >
       <p className="text-sm leading-6 text-white/85 sm:text-base">
-        Cet article est réservé aux abonnés Axe Capital. Déjà abonné ?{" "}
+        Cet article est réservé aux abonnés Axe Eco. Déjà abonné ?{" "}
         <Link
           className="font-bold text-gold underline underline-offset-4 hover:text-white"
           href={loginHref}
@@ -149,7 +158,7 @@ function PremiumCallout({ slug }: { slug: string }) {
         className="mx-auto max-w-xl text-lg font-bold leading-relaxed sm:text-2xl"
         id="premium-callout-title"
       >
-        Cet article nécessite un abonnement Premium Axe Capital.
+        Cet article nécessite un abonnement Premium Axe Eco.
       </h2>
       <Link
         className="mt-8 flex min-h-12 w-full items-center justify-center rounded-full bg-gold px-6 py-3 text-sm font-extrabold text-brand transition-colors hover:bg-white sm:mx-auto sm:max-w-lg sm:text-base"

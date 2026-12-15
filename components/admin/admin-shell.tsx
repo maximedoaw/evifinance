@@ -28,6 +28,7 @@ type AdminPermission =
   | "breakingNews"
   | "videos"
   | "advertisements"
+  | "magazines"
   | "profiles"
   | "roles"
   | "subscriptions";
@@ -48,6 +49,7 @@ const editorialLinks: EditorialLink[] = [
   { label: "Brèves", href: "/admin/editorial/breaking-news", icon: Megaphone, permission: "breakingNews" },
   { label: "Vidéos YouTube", href: "/admin/videos", icon: Video, permission: "videos" },
   { label: "Publicités", href: "/admin/advertisements", icon: ImageIcon, permission: "advertisements" },
+  { label: "Magazines", href: "/admin/magazines", icon: BookOpen, permission: "magazines" },
   {
     label: "Profils, rôles & abonnements",
     href: "/admin/accounts",

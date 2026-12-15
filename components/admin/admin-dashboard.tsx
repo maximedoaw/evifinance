@@ -26,6 +26,7 @@ type AdminPermission =
   | "breakingNews"
   | "videos"
   | "advertisements"
+  | "magazines"
   | "profiles"
   | "roles"
   | "subscriptions";
@@ -44,6 +45,7 @@ const shortcuts: {
   { title: "Brèves", href: "/admin/editorial/breaking-news", icon: Megaphone, permission: "breakingNews" },
   { title: "Vidéos YouTube", href: "/admin/videos", icon: Video, permission: "videos" },
   { title: "Publicités", href: "/admin/advertisements", icon: ImageIcon, permission: "advertisements" },
+  { title: "Magazines", href: "/admin/magazines", icon: BookOpen, permission: "magazines" },
   {
     title: "Profils, rôles & abonnements",
     href: "/admin/accounts",
@@ -105,7 +107,7 @@ export function AdminDashboard() {
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-editorial-accent">
-            Axe Capital · Back-office
+            Axe Eco · Back-office
           </p>
           <h1
             className="mt-2 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl"

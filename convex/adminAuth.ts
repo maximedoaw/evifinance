@@ -11,6 +11,7 @@ export const adminPermissionValues = [
   "breakingNews",
   "videos",
   "advertisements",
+  "magazines",
   "profiles",
   "roles",
   "subscriptions",

@@ -5,9 +5,9 @@ import { internalMutation } from "./_generated/server";
 const sampleAdvertisements = [
   {
     key: "sample-magazine",
-    title: "Le magazine Axe Capital : l’Afrique en mouvement",
+    title: "Le magazine Axe Eco : l’Afrique en mouvement",
     destinationUrl: "/catalog/magazines",
-    alt: "Visuel promotionnel du magazine Axe Capital",
+    alt: "Visuel promotionnel du magazine Axe Eco",
     svg: `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720">
   <defs>
     <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
@@ -23,7 +23,7 @@ const sampleAdvertisements = [
   <circle cx="1050" cy="80" r="290" fill="#ff6b00" opacity=".16"/>
   <path d="M0 590 620 240v480H0z" fill="#183c5b" opacity=".65"/>
   <text x="72" y="126" fill="#9bdaf4" font-family="Arial,sans-serif" font-size="30" font-weight="700" letter-spacing="8">LE MAGAZINE</text>
-  <text x="72" y="250" fill="#fff" font-family="Arial,sans-serif" font-size="82" font-weight="800" letter-spacing="-5">Axe Capital</text>
+  <text x="72" y="250" fill="#fff" font-family="Arial,sans-serif" font-size="82" font-weight="800" letter-spacing="-5">Axe Eco</text>
   <rect x="76" y="292" width="92" height="8" rx="4" fill="#ff6b00"/>
   <text x="72" y="390" fill="#fff" font-family="Arial,sans-serif" font-size="44" font-weight="700">L’Afrique en mouvement</text>
   <text x="72" y="454" fill="#d0dfeb" font-family="Arial,sans-serif" font-size="28">Analyses, entreprises et grands enjeux économiques</text>
@@ -31,7 +31,7 @@ const sampleAdvertisements = [
     <rect x="20" y="20" width="280" height="510" rx="10" fill="#000" opacity=".28"/>
     <rect width="280" height="510" rx="8" fill="url(#cover)"/>
     <rect width="280" height="11" rx="5" fill="#ff6b00"/>
-    <text x="24" y="62" fill="#fff" font-family="Arial,sans-serif" font-size="18" font-weight="700">Axe Capital</text>
+    <text x="24" y="62" fill="#fff" font-family="Arial,sans-serif" font-size="18" font-weight="700">Axe Eco</text>
     <circle cx="214" cy="230" r="115" fill="#f3a05e" opacity=".78"/>
     <path d="M0 355 280 190v320H0z" fill="#0b1f3a" opacity=".75"/>
     <text x="24" y="405" fill="#fff" font-family="Arial,sans-serif" font-size="28" font-weight="700">L’Afrique</text>
@@ -42,9 +42,9 @@ const sampleAdvertisements = [
   },
   {
     key: "sample-newsletter",
-    title: "Le briefing économique Axe Capital, chaque matin",
+    title: "Le briefing économique Axe Eco, chaque matin",
     destinationUrl: "/#footer-newsletter",
-    alt: "Visuel promotionnel du briefing économique Axe Capital",
+    alt: "Visuel promotionnel du briefing économique Axe Eco",
     svg: `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720">
   <defs>
     <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">

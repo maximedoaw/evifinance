@@ -26,7 +26,7 @@ export async function generateMetadata({
 
   return {
     title,
-    description: `Toute l’actualité ${title.toLocaleLowerCase("fr-FR")} sur Axe Capital.`,
+    description: `Toute l’actualité ${title.toLocaleLowerCase("fr-FR")} sur Axe Eco.`,
   };
 }
 
@@ -80,7 +80,7 @@ function CategorySidebar() {
           Actuellement en kiosque
         </h2>
         <Link
-          aria-label="Découvrir le magazine Axe Capital"
+          aria-label="Découvrir le magazine Axe Eco"
           className="mx-auto mt-3 block w-[72%]"
           href="/catalog/magazines"
         >
@@ -122,7 +122,7 @@ function CategorySidebar() {
       <section className="editorial-card p-5 text-center sm:p-6">
         <Mail className="mx-auto size-7 text-editorial-accent" />
         <h2 className="mt-3 text-base font-bold text-ink">
-          Newsletter Axe Capital
+          Newsletter Axe Eco
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-meta">
           Recevez notre briefing économique quotidien directement dans votre

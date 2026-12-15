@@ -5,7 +5,7 @@ import {
   paginationResultValidator,
 } from "convex/server";
 import { ConvexError, v } from "convex/values";
-import type { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import schema from "./schema";
 
 const articleStatus = v.union(
@@ -79,6 +79,44 @@ const breakingNewsResult = v.object({
 });
 
 const normalizeSlug = (slug: string) => slug.trim().toLowerCase();
+const maxArticleTags = 8;
+
+async function getSelectedArticleTags(
+  ctx: MutationCtx,
+  tagIds: Id<"tags">[],
+) {
+  if (tagIds.length > maxArticleTags) {
+    throw new ConvexError(`Un article ne peut pas avoir plus de ${maxArticleTags} tags.`);
+  }
+  if (new Set(tagIds).size !== tagIds.length) {
+    throw new ConvexError("Un même tag ne peut pas être associé plusieurs fois.");
+  }
+
+  const tags = await Promise.all(tagIds.map((tagId) => ctx.db.get(tagId)));
+  if (tags.some((tag) => tag === null)) {
+    throw new ConvexError("Un des tags sélectionnés n’existe plus.");
+  }
+  return tags.filter((tag): tag is Doc<"tags"> => tag !== null);
+}
+
+async function replaceArticleTags(
+  ctx: MutationCtx,
+  articleId: Id<"articles">,
+  tags: Doc<"tags">[],
+) {
+  for await (const relation of ctx.db
+    .query("articleTags")
+    .withIndex("by_article", (q) => q.eq("articleId", articleId))) {
+    await ctx.db.delete(relation._id);
+  }
+  for (const tag of tags) {
+    await ctx.db.insert("articleTags", {
+      articleId,
+      tagId: tag._id,
+    });
+  }
+}
+
 const slugifyTitle = (title: string, fallback: string) =>
   title
     .trim()
@@ -256,6 +294,31 @@ export const listTags = query({
   },
 });
 
+export const listArticleTagOptions = query({
+  args: {},
+  returns: v.array(
+    v.object({
+      _id: v.id("tags"),
+      name: v.string(),
+      slug: v.string(),
+      description: v.union(v.string(), v.null()),
+    }),
+  ),
+  handler: async (ctx) => {
+    await requireAdmin(ctx, "articles");
+    const tags = await ctx.db
+      .query("tags")
+      .withIndex("by_slug")
+      .take(100);
+    return tags.map((tag) => ({
+      _id: tag._id,
+      name: tag.name,
+      slug: tag.slug,
+      description: tag.description ?? null,
+    }));
+  },
+});
+
 export const listPages = query({
   args: { searchTerm: v.string(), paginationOpts: paginationOptsValidator },
   returns: paginationResultValidator(pageResult),
@@ -315,6 +378,23 @@ export const getArticleForEdit = query({
   handler: async (ctx, args) => {
     await requireAdmin(ctx, "articles");
     return await ctx.db.get(args.articleId);
+  },
+});
+
+export const getArticleTagIdsForEdit = query({
+  args: { articleId: v.id("articles") },
+  returns: v.array(v.id("tags")),
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx, "articles");
+    const article = await ctx.db.get(args.articleId);
+    if (!article) {
+      return [];
+    }
+    const relations = await ctx.db
+      .query("articleTags")
+      .withIndex("by_article", (q) => q.eq("articleId", args.articleId))
+      .take(maxArticleTags);
+    return relations.map((relation) => relation.tagId);
   },
 });
 
@@ -411,6 +491,7 @@ const articleArgs = {
   isFeatured: v.boolean(),
   isPinned: v.boolean(),
   readingTime: v.number(),
+  tagIds: v.optional(v.array(v.id("tags"))),
 };
 
 export const createArticle = mutation({
@@ -429,6 +510,8 @@ export const createArticle = mutation({
     if (!category || category.status === "archived") {
       throw new ConvexError("Choisissez une catégorie active.");
     }
+    const { tagIds = [], ...articleData } = args;
+    const tags = await getSelectedArticleTags(ctx, tagIds);
     if (args.status === "published") {
       await ensureFeaturedCapacity(ctx, args.isFeatured);
     }
@@ -447,8 +530,8 @@ export const createArticle = mutation({
     }
 
     const now = Date.now();
-    return await ctx.db.insert("articles", {
-      ...args,
+    const articleId = await ctx.db.insert("articles", {
+      ...articleData,
       title,
       slug,
       excerpt: args.excerpt.trim(),
@@ -456,7 +539,7 @@ export const createArticle = mutation({
       content: parseEditorContent(args.content),
       coverImageId: args.coverImageId ?? undefined,
       coverCaption: args.coverCaption.trim() || undefined,
-      searchText: `${title} ${args.excerpt}`,
+      searchText: `${title} ${args.excerpt} ${tags.map((tag) => tag.name).join(" ")}`,
       authorId: user.appUserId,
       publishedAt: args.status === "published" ? now : undefined,
       scheduledAt: args.status === "scheduled" ? now : undefined,
@@ -465,6 +548,8 @@ export const createArticle = mutation({
       createdAt: now,
       updatedAt: now,
     });
+    await replaceArticleTags(ctx, articleId, tags);
+    return articleId;
   },
 });
 
@@ -488,6 +573,7 @@ export const updateArticle = mutation({
     if (!category || category.status === "archived") {
       throw new ConvexError("Choisissez une catégorie active.");
     }
+    const tags = await getSelectedArticleTags(ctx, args.tagIds ?? []);
     if (args.status === "published") {
       await ensureFeaturedCapacity(ctx, args.isFeatured, article._id);
     }
@@ -514,7 +600,7 @@ export const updateArticle = mutation({
       slug,
       excerpt: args.excerpt.trim(),
       excerptContent: parseEditorContent(args.excerptContent),
-      searchText: `${title} ${args.excerpt}`,
+      searchText: `${title} ${args.excerpt} ${tags.map((tag) => tag.name).join(" ")}`,
       content: parseEditorContent(args.content),
       coverImageId: args.coverImageId ?? undefined,
       coverCaption: args.coverCaption.trim() || undefined,
@@ -534,6 +620,7 @@ export const updateArticle = mutation({
           : undefined,
       updatedAt: now,
     });
+    await replaceArticleTags(ctx, article._id, tags);
     return null;
   },
 });

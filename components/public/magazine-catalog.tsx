@@ -1,12 +1,13 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useQuery } from "convex/react";
 import {
   BookOpen,
   CalendarDays,
-  Check,
+  LockKeyhole,
   Search
 } from "lucide-react";
 
@@ -62,7 +63,7 @@ export function MagazineCatalog() {
           <div className="relative max-w-3xl">
             <p className="inline-flex items-center gap-2 rounded-full border border-gold/30 bg-white/5 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.14em] text-gold">
               <BookOpen aria-hidden="true" className="size-4" />
-              Le kiosque Axe Capital
+              Le kiosque Axe Eco
             </p>
             <h1 className="mt-5 text-3xl font-extrabold tracking-[-0.035em] sm:text-4xl lg:text-5xl">
               Le catalogue des magazines
@@ -73,17 +74,6 @@ export function MagazineCatalog() {
             </p>
           </div>
         </section>
-
-        <aside
-          aria-label="Information sur les numéros de démonstration"
-          className="mt-5 flex items-start gap-3 rounded-2xl border border-gold/35 bg-secondary p-4 text-sm leading-6 text-ink sm:p-5"
-        >
-          <p>
-            <strong>Maquettes fictives :</strong> ces dix numéros illustrent le
-            catalogue et ne représentent pas des éditions réelles. Aucun PDF ni
-            exemplaire papier n’est actuellement disponible à l’achat.
-          </p>
-        </aside>
 
         <section aria-label="Recherche et filtres du catalogue" className="mt-7">
           <label className="relative block max-w-xl">
@@ -142,17 +132,41 @@ export function MagazineCatalog() {
                     coverThemes[index % coverThemes.length]
                   }`}
                 >
+                  {magazine.coverUrl && (
+                    <Image
+                      alt={magazine.coverAlt || magazine.title}
+                      className="absolute inset-0 -z-20 object-cover"
+                      fill
+                      sizes="(max-width: 640px) 90vw, (max-width: 1280px) 30vw, 220px"
+                      src={magazine.coverUrl}
+                      unoptimized
+                    />
+                  )}
                   <div
                     aria-hidden="true"
-                    className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_75%_25%,rgb(255_255_255_/_25%),transparent_42%)]"
+                    className={`absolute inset-0 -z-10 ${
+                      magazine.coverUrl
+                        ? "bg-gradient-to-t from-black/75 via-black/10 to-black/20"
+                        : "bg-[radial-gradient(ellipse_at_75%_25%,rgb(255_255_255_/_25%),transparent_42%)]"
+                    }`}
                   />
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[9px] font-extrabold uppercase tracking-[0.18em]">
-                      Axe Capital
+                      Axe Eco
                     </span>
-                    <span className="rounded-full bg-black/20 px-2 py-1 text-[8px] font-bold uppercase tracking-wider">
-                      Fictif
-                    </span>
+                    <div className="flex items-center gap-1">
+                      {magazine.summary?.startsWith("MAQUETTE FICTIVE") && (
+                        <span className="rounded-full bg-black/35 px-2 py-1 text-[8px] font-bold uppercase tracking-wider">
+                          Démo
+                        </span>
+                      )}
+                      {magazine.isPremium && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-brand/90 px-2 py-1 text-[8px] font-bold uppercase tracking-wider">
+                          <LockKeyhole aria-hidden="true" className="size-2.5" />
+                          Premium
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <div className="mt-3 h-px bg-white/45" />
                   <p className="mt-3 text-[9px] font-semibold uppercase tracking-[0.14em] text-white/80">
@@ -181,13 +195,19 @@ export function MagazineCatalog() {
                   <p className="mt-2 line-clamp-3 text-xs leading-5 text-meta">
                     {removeDemoPrefix(magazine.summary)}
                   </p>
-                  <Link
-                    className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-brand underline underline-offset-4 hover:text-editorial-accent"
-                    href="/offers"
-                  >
-                    Voir les formules
-                    <Check aria-hidden="true" className="size-3.5" />
-                  </Link>
+                  {magazine.hasPdf ? (
+                    <Link
+                      className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-md bg-brand px-3 py-2 text-xs font-bold text-white hover:bg-brand/90"
+                      href={`/catalog/magazines/${magazine.slug}`}
+                    >
+                      <BookOpen aria-hidden="true" className="size-3.5" />
+                      Lire le PDF
+                    </Link>
+                  ) : (
+                    <p className="mt-3 text-xs font-semibold text-meta">
+                      PDF bientôt disponible
+                    </p>
+                  )}
                 </div>
               </article>
             ))}

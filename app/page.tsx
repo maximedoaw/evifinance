@@ -1,8 +1,10 @@
+import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowDown,
   ArrowUp,
   Mail,
+  Phone,
 } from "lucide-react";
 
 import { CategoryNavigation } from "@/components/public/category-navigation";
@@ -10,15 +12,14 @@ import { Container } from "@/components/public/container";
 import { HomeAdvertisementsSection } from "@/components/public/home-advertisements-section";
 import { HomeCategorySections } from "@/components/public/home-category-sections";
 import { HomeFeaturedSection } from "@/components/public/home-featured-section";
+import {
+  HomeMagazineShowcase,
+  HomeMagazineSidebarCard,
+} from "@/components/public/home-magazine-showcase";
 import { HomeVideosSection } from "@/components/public/home-videos-section";
 import { NewsletterForm } from "@/components/public/newsletter-form";
 import { SectionTitle } from "@/components/public/section-title";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  DEFAULT_CATEGORIES,
-  slugify,
-} from "@/lib/categories";
 
 const heroLead = {
   date: "Il y a 9 heures",
@@ -70,36 +71,11 @@ const mostRead = [
   "Mobile Money : les opérateurs face aux nouvelles règles",
 ];
 
-const footerColumns = [
-  {
-    title: "Accueil",
-    links: ["À la une", ...DEFAULT_CATEGORIES.map(({ name }) => name)],
-  },
-  {
-    title: "Marché",
-    links: ["Cotation", "Bourses", "Fonds", "Matières premières", "Convertisseur"],
-  },
-  {
-    title: "Gestion financière",
-    links: ["IMMO", "Énergie", "Consommation"],
-  },
-  {
-    title: "Abonnements",
-    links: ["Mon compte", "Mes abonnements", "Newsletters", "Articles achetés"],
-  },
-  {
-    title: "Services",
-    links: [
-      "Conditions générales",
-      "Confidentialité",
-      "Politique cookies",
-      "Contact & suggestions",
-    ],
-  },
-  {
-    title: "La rédaction",
-    links: ["Qui sommes-nous ?", "Nous rejoindre", "Notre équipe", "Lettre du DP"],
-  },
+const editorialFooterLinks = [
+  "Qui sommes-nous ?",
+  "Nous rejoindre",
+  "Notre équipe",
+  "Lettre du DP",
 ];
 
 export default function Home() {
@@ -128,39 +104,6 @@ export default function Home() {
   );
 }
 
-function Brand({ inverse = false }: { inverse?: boolean }) {
-  return (
-    <Link
-      aria-label="Axe Capital, accueil"
-      className={`inline-flex items-center text-[1.8rem] font-extrabold leading-none tracking-[-0.09em] sm:text-[2rem] ${
-        inverse ? "text-white" : "text-ink"
-      }`}
-      href="/"
-    >
-      {inverse ? (
-        <span className="text-white">
-          Evi<span className="text-gold">Finance</span>
-        </span>
-      ) : (
-        <>
-          <span className="text-brand">Evi</span>
-          <span className="relative text-editorial-accent">
-            Finance
-            <span className="absolute -right-[0.03em] top-[0.02em] text-[0.33em] font-bold text-gold">
-              ●
-            </span>
-          </span>
-        </>
-      )}
-    </Link>
-  );
-}
-
-function categoryHref(category: string) {
-  if (category === "À la une") return "#top";
-  return `/categories/${slugify(category)}`;
-}
-
 function HeroSection() {
   return (
     <section aria-label="À la une" className="py-7 sm:py-9 lg:py-11">
@@ -182,96 +125,7 @@ function HeroSection() {
 }
 
 function MagazineShowcase() {
-  return (
-    <section
-      aria-labelledby="magazine-title"
-      className="my-4 rounded-2xl bg-secondary px-5 py-8 sm:my-8 sm:px-9 sm:py-10 lg:px-14"
-    >
-      <div className="mx-auto grid max-w-5xl items-center gap-8 sm:grid-cols-[minmax(210px,0.7fr)_minmax(0,1.3fr)] sm:gap-12">
-        <div className="relative mx-auto w-full max-w-[250px]">
-          <MagazineCover />
-          <span className="absolute -right-4 top-4 rotate-12 rounded-md bg-editorial-accent px-3 py-1.5 text-[10px] font-extrabold uppercase text-brand shadow-lg">
-            Numéro double
-          </span>
-        </div>
-        <div className="space-y-5">
-          <Badge className="px-3 py-1 text-xs" variant="category">
-            Magazine
-          </Badge>
-          <div className="rounded-lg border border-border bg-white p-4 shadow-sm sm:p-5">
-            <p className="text-sm leading-relaxed text-foreground/80">
-              Édité par Axe Capital SRL, Axe Capital Magazine est distribué en kiosque
-              par France Messagerie dans les pays suivants :
-            </p>
-            <div className="mt-4 grid grid-cols-2 gap-3 border-b border-border pb-4 text-xs leading-relaxed sm:grid-cols-3">
-              <p>
-                <strong className="text-ink">Afrique de l’Ouest & Centrale</strong>
-                <br />
-                Burkina Faso, Cameroun, Congo-Brazzaville, Côte d’Ivoire, Gabon,
-                Sénégal
-              </p>
-              <p>
-                <strong className="text-ink">Afrique de l’Est & du Nord</strong>
-                <br />
-                Rwanda, Maroc, Tunisie, Égypte
-              </p>
-              <p className="col-span-2 sm:col-span-1">
-                <strong className="text-ink">Europe & Amérique du Nord</strong>
-                <br />
-                Belgique, France, Luxembourg, Suisse, Canada
-              </p>
-            </div>
-            <p className="mt-3 text-sm font-bold text-editorial-accent">
-              Version papier en kiosque à partir du 10 octobre 2026
-            </p>
-            <p className="mt-2 text-xs leading-relaxed text-meta">
-              Contact commercial : Axe Capital SRL, 523 Avenue Louise, 1050
-              Ixelles, Belgique ·{" "}
-              <a
-                className="font-semibold text-cyan hover:underline"
-                href="mailto:contact@Axe Capital.net"
-              >
-                contact@Axe Capital.net
-              </a>
-            </p>
-          </div>
-          <p className="text-sm font-semibold text-ink">
-            Axe Capital Magazine international est disponible.{" "}
-            <Link
-              className="font-bold text-editorial-accent underline underline-offset-2"
-              href="/catalog/magazines"
-            >
-              Découvrez ce numéro
-            </Link>
-          </p>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function MagazineCover() {
-  return (
-    <div className="relative aspect-[0.72] overflow-hidden rounded-md bg-[linear-gradient(160deg,#7dd3fc_0%,#0369a1_42%,#0b1f3a_68%,#FF6B00_100%)] p-4 text-white shadow-xl ring-1 ring-black/10">
-      <div className="absolute inset-x-0 top-0 h-2 bg-editorial-accent" />
-      <p className="relative text-[8px] font-semibold uppercase tracking-[0.24em]">
-        Le magazine
-      </p>
-      <p className="relative mt-2 text-3xl font-extrabold leading-none tracking-[-0.08em] sm:text-4xl">
-        Evi<span className="text-gold">Finance</span>
-      </p>
-      <div className="absolute bottom-16 right-5 h-[43%] w-[37%] rounded-t-[45%] bg-gradient-to-b from-[#0b1f3a] via-[#17324f] to-[#0b1f3a] shadow-2xl" />
-      <div className="absolute bottom-[18%] left-3 right-3 h-px bg-white/45" />
-      <p className="absolute bottom-4 left-4 right-4 text-[clamp(1.05rem,3vw,1.75rem)] font-extrabold leading-[1.03] drop-shadow-md">
-        L’Afrique
-        <br />
-        en mouvement
-      </p>
-      <p className="absolute bottom-1.5 right-3 text-[8px] font-semibold uppercase tracking-wider">
-        Oct. · 2026
-      </p>
-    </div>
-  );
+  return <HomeMagazineShowcase />;
 }
 
 function RecentStories() {
@@ -314,23 +168,7 @@ function HomeSidebar() {
 }
 
 function KioskCard() {
-  return (
-    <section className="editorial-card overflow-hidden p-3.5">
-      <h2 className="rounded-lg bg-editorial-accent px-4 py-3 text-center text-sm font-extrabold uppercase leading-snug text-brand">
-        Actuellement en kiosque
-      </h2>
-      <Link
-        aria-label="Découvrir le dernier numéro du magazine Axe Capital"
-        className="mx-auto mt-3 block w-[76%] transition-transform hover:-translate-y-1"
-        href="/catalog/magazines"
-      >
-        <MagazineCover />
-      </Link>
-      <p className="px-2 pb-1 pt-3 text-center text-xs font-semibold leading-relaxed text-ink">
-        Le nouveau numéro d’Axe Capital
-      </p>
-    </section>
-  );
+  return <HomeMagazineSidebarCard />;
 }
 
 function MostRead() {
@@ -402,7 +240,7 @@ function NewsletterCard() {
   return (
     <section className="editorial-card p-5 text-center sm:p-6">
       <Mail className="mx-auto h-7 w-7 text-editorial-accent" />
-      <h2 className="mt-3 text-base font-bold text-ink">Newsletter Axe Capital</h2>
+      <h2 className="mt-3 text-base font-bold text-ink">Newsletter Axe Eco</h2>
       <p className="mt-2 text-sm leading-relaxed text-meta">
         Recevez notre briefing économique quotidien directement dans votre boîte
         mail.
@@ -423,7 +261,15 @@ function SiteFooter() {
       <Container className="py-10 sm:py-14">
         <div className="grid gap-9 xl:grid-cols-[minmax(180px,0.8fr)_minmax(0,4fr)]">
           <div>
-            <Brand inverse />
+            <Link aria-label="Axe Eco, accueil" className="inline-flex" href="/">
+              <Image
+                alt="Axe Eco"
+                className="h-auto w-40 sm:w-48"
+                height={200}
+                src="/logo.png"
+                width={600}
+              />
+            </Link>
             <SocialCard inverse />
             <Button
               className="mt-5 h-10 bg-editorial-accent px-5 font-extrabold uppercase text-brand hover:bg-editorial-accent/90"
@@ -433,26 +279,51 @@ function SiteFooter() {
               Je m’abonne
             </Button>
           </div>
-          <div className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 lg:grid-cols-6">
-            {footerColumns.map((column) => (
-              <nav aria-label={column.title} key={column.title}>
-                <h2 className="mb-4 text-xs font-extrabold uppercase tracking-wide text-white">
-                  {column.title}
-                </h2>
-                <ul className="space-y-2.5">
-                  {column.links.map((item) => (
-                    <li key={item}>
-                      <Link
-                        className="text-xs leading-relaxed text-white/75 transition-colors hover:text-white"
-                        href={footerHref(column.title, item)}
-                      >
-                        {item}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-            ))}
+          <div className="grid gap-8 sm:grid-cols-2 sm:gap-10">
+            <nav aria-label="La rédaction">
+              <h2 className="mb-4 text-xs font-extrabold uppercase tracking-wide text-white">
+                La rédaction
+              </h2>
+              <ul className="space-y-2.5">
+                {editorialFooterLinks.map((item) => (
+                  <li key={item}>
+                    <Link
+                      className="text-xs leading-relaxed text-white/75 transition-colors hover:text-white"
+                      href={footerHref(item)}
+                    >
+                      {item}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+            <section aria-labelledby="footer-contact-title">
+              <h2
+                className="mb-4 text-xs font-extrabold uppercase tracking-wide text-white"
+                id="footer-contact-title"
+              >
+                Nous contacter
+              </h2>
+              <p className="max-w-xs text-xs leading-relaxed text-white/75">
+                Une question sur nos articles, nos offres ou le magazine ?
+                Contactez notre équipe.
+              </p>
+              <a
+                className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-white transition-colors hover:text-editorial-accent"
+                href="tel:+237640994610"
+              >
+                <Phone aria-hidden="true" className="size-4" />
+                +237 640 994 610
+              </a>
+              <a
+                className="mt-2 block w-fit text-xs font-semibold text-white/75 underline underline-offset-4 transition-colors hover:text-white"
+                href="https://wa.me/237640994610"
+                rel="noreferrer"
+                target="_blank"
+              >
+                Écrire sur WhatsApp
+              </a>
+            </section>
           </div>
         </div>
         <div className="mt-12 rounded-xl bg-white p-4 text-ink sm:mt-16 sm:p-6">
@@ -468,31 +339,14 @@ function SiteFooter() {
           />
         </div>
         <p className="mt-6 text-center text-xs text-white/60">
-          © 2026 Axe Capital. Tous droits réservés.
+          © 2026 Axe Eco. Tous droits réservés.
         </p>
       </Container>
     </footer>
   );
 }
 
-function footerHref(section: string, item: string) {
-  const slug = slugify(item);
-
-  if (section === "Accueil") return categoryHref(item);
-  if (section === "Marché") return `/market/${slug}`;
-  if (section === "Gestion financière") return `/finance-management/${slug}`;
-  if (section === "Abonnements") {
-    if (item === "Mon compte") return "/member";
-    if (item === "Mes abonnements") return "/member/subscription";
-    if (item === "Articles achetés") return "/member/purchases";
-    return "/member/newsletters";
-  }
-  if (section === "Services") {
-    if (item === "Contact & suggestions") return "/contact-us";
-    if (item === "Confidentialité") return "/legal/privacy";
-    if (item === "Politique cookies") return "/legal/cookies";
-    return "/legal/terms";
-  }
+function footerHref(item: string) {
   if (item === "Lettre du DP") return "/ceo-letter";
   if (item === "Nous rejoindre") return "/about-us/join-us";
   if (item === "Notre équipe") return "/about-us/team";
