@@ -45,22 +45,24 @@ function BreakingTicker() {
       : tickerStories;
 
   return (
-    <div className="hidden border-b border-border bg-white md:block">
-      <Container className="flex h-11 items-center gap-4 overflow-hidden">
-        <span className="shrink-0 rounded-md bg-breaking-news px-3 py-1.5 text-xs font-extrabold uppercase text-white">
+    <div className="border-b border-border bg-white">
+      <Container className="flex h-12 items-center gap-2 overflow-hidden sm:h-11 sm:gap-4">
+        <span className="shrink-0 rounded-md bg-breaking-news px-2 py-1 text-[9px] font-extrabold uppercase text-white sm:px-3 sm:py-1.5 sm:text-xs">
           Breaking news
         </span>
         <div className="relative min-w-0 flex-1 overflow-hidden">
           <div className="news-ticker-track flex w-max items-center">
             {[...stories, ...stories].map((story, index) => (
               <Link
-                className="flex items-center gap-2 whitespace-nowrap px-4 text-xs text-ink transition-colors hover:text-editorial-accent"
+                className="flex items-center gap-1.5 whitespace-nowrap px-2 text-[10px] text-ink transition-colors hover:text-editorial-accent sm:gap-2 sm:px-4 sm:text-xs"
                 href={story.href}
                 key={`${story.href}-${index}`}
                 tabIndex={index >= stories.length ? -1 : undefined}
               >
-                <span className="shrink-0 font-bold">{story.category}</span>
-                <span className="max-w-[24rem] truncate">
+                <span className="max-w-24 shrink-0 truncate font-bold sm:max-w-none">
+                  {story.category}
+                </span>
+                <span className="max-w-[16rem] truncate sm:max-w-[24rem]">
                   {story.description}
                 </span>
                 <span aria-hidden="true" className="ml-3 h-4 w-px bg-border" />
@@ -69,7 +71,7 @@ function BreakingTicker() {
           </div>
         </div>
         <Link
-          className="shrink-0 rounded-md bg-cyan px-3 py-2 text-[11px] font-extrabold uppercase tracking-wide text-white transition-colors hover:bg-cyan/90"
+          className="hidden shrink-0 rounded-md bg-cyan px-3 py-2 text-[11px] font-extrabold uppercase tracking-wide text-white transition-colors hover:bg-cyan/90 lg:block"
           href="/finance-week"
         >
           Finance Week 2026

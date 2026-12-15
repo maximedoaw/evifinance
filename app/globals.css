@@ -228,7 +228,8 @@
     animation: news-ticker-scroll 48s linear infinite;
   }
 
-  .news-ticker-track:hover {
+  .news-ticker-track:hover,
+  .news-ticker-track:focus-within {
     animation-play-state: paused;
   }
 
