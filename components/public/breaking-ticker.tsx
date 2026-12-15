@@ -1,32 +1,49 @@
+"use client";
+
 import Link from "next/link";
+import { useQuery } from "convex/react";
 
 import { Container } from "@/components/public/container";
+import { api } from "@/convex/_generated/api";
 
 const tickerStories = [
   {
     category: "Banque / Bourses / Assurances",
-    title:
-      "Affaire Garoubé : la justice française ordonne la levée de deux saisies",
+    description:
+      "Le juge estime que le compte utilisé pour les activités diplomatiques de l’État camerounais bénéficie de l’immunité d’exécution.",
     href: "/affaire-garoube-justice-francaise",
   },
   {
-    category: "Politiques publiques",
-    title: "Le Tchad va doubler la taxation par paquet de cigarettes en 2027",
-    href: "/taxation-cigarettes-tchad-2027",
-  },
-  {
-    category: "Mines et Énergies",
-    title: "L’État français devient le premier actionnaire du groupe Eramet",
-    href: "/eramet-actionnariat",
+    category: "Business",
+    description:
+      "La fortune d’Aliko Dangote bondit après l’introduction en Bourse de sa raffinerie.",
+    href: "/la-fortune-daliko-dangote-bondit-de-75-a-683-milliards-usd-apres-lintroduction-en-bourse-de-sa-raffinerie",
   },
   {
     category: "Business",
-    title: "La fortune d’Aliko Dangote bondit après l’introduction en Bourse",
-    href: "/la-fortune-daliko-dangote-bondit-de-75-a-683-milliards-usd-apres-lintroduction-en-bourse-de-sa-raffinerie",
+    description:
+      "Tiger Brands sollicite Yaoundé et Pretoria pour débloquer la vente de Chococam.",
+    href: "/tiger-brands-chococam",
+  },
+  {
+    category: "Business",
+    description:
+      "Canal+ ambitionne d’abonner un ménage africain sur deux à ses chaînes.",
+    href: "/canal-plus-afrique",
   },
 ];
 
 function BreakingTicker() {
+  const featuredArticles = useQuery(api.search.getFeaturedArticles, {});
+  const stories =
+    featuredArticles && featuredArticles.length > 0
+      ? featuredArticles.map((article) => ({
+          category: article.category,
+          description: article.excerpt.trim() || article.title,
+          href: `/${article.slug}`,
+        }))
+      : tickerStories;
+
   return (
     <div className="hidden border-b border-border bg-white md:block">
       <Container className="flex h-11 items-center gap-4 overflow-hidden">
@@ -35,15 +52,17 @@ function BreakingTicker() {
         </span>
         <div className="relative min-w-0 flex-1 overflow-hidden">
           <div className="news-ticker-track flex w-max items-center">
-            {[...tickerStories, ...tickerStories].map((story, index) => (
+            {[...stories, ...stories].map((story, index) => (
               <Link
                 className="flex items-center gap-2 whitespace-nowrap px-4 text-xs text-ink transition-colors hover:text-editorial-accent"
                 href={story.href}
-                key={`${story.title}-${index}`}
-                tabIndex={index >= tickerStories.length ? -1 : undefined}
+                key={`${story.href}-${index}`}
+                tabIndex={index >= stories.length ? -1 : undefined}
               >
-                <span className="font-bold">{story.category}</span>
-                <span>{story.title}</span>
+                <span className="shrink-0 font-bold">{story.category}</span>
+                <span className="max-w-[24rem] truncate">
+                  {story.description}
+                </span>
                 <span aria-hidden="true" className="ml-3 h-4 w-px bg-border" />
               </Link>
             ))}

@@ -104,8 +104,11 @@ export function BrowserNotificationPrompt() {
     }
 
     if (Notification.permission === "granted") {
-      setIsNotificationEnabled(true);
-      return;
+      const permissionTimeout = window.setTimeout(
+        () => setIsNotificationEnabled(true),
+        0,
+      );
+      return () => window.clearTimeout(permissionTimeout);
     }
     if (Notification.permission === "denied") {
       return;
@@ -159,7 +162,7 @@ export function BrowserNotificationPrompt() {
     }
 
     const currentBreakingNews = new Map(
-      activeBreakingNews.map((item) => [item._id, item]),
+      activeBreakingNews.map((item) => [String(item._id), item] as const),
     );
     breakingNewsById.current = currentBreakingNews;
 
