@@ -2,9 +2,10 @@ import {
   paginationOptsValidator,
   paginationResultValidator,
 } from "convex/server";
-import { query } from "./_generated/server";
+import { query, type QueryCtx } from "./_generated/server";
 import { v } from "convex/values";
 import { getCurrentAppUser } from "./auth";
+import type { Doc } from "./_generated/dataModel";
 
 const searchResultValidator = v.object({
   title: v.string(),
@@ -187,6 +188,47 @@ export const listPublicCategories = query({
   },
 });
 
+async function toPublicArticle(ctx: QueryCtx, article: Doc<"articles">) {
+  const [category, cover] = await Promise.all([
+    ctx.db.get(article.categoryId),
+    article.coverImageId
+      ? ctx.db.get(article.coverImageId)
+      : Promise.resolve(null),
+  ]);
+  return {
+    title: article.title,
+    excerpt: article.excerpt,
+    excerptContent: article.excerptContent ?? null,
+    slug: article.slug,
+    category: category?.name ?? "Économie",
+    publishedAt: article.publishedAt ?? null,
+    isPremium: article.isPremium,
+    coverUrl: cover ? await ctx.storage.getUrl(cover.storageId) : null,
+    coverAlt: cover?.alt ?? null,
+  };
+}
+
+export const listFeaturedArticles = query({
+  args: { paginationOpts: paginationOptsValidator },
+  returns: paginationResultValidator(publicArticleValidator),
+  handler: async (ctx, args) => {
+    const results = await ctx.db
+      .query("articles")
+      .withIndex("by_status_and_isFeatured_and_publishedAt", (q) =>
+        q.eq("status", "published").eq("isFeatured", true),
+      )
+      .order("desc")
+      .paginate(args.paginationOpts);
+
+    return {
+      ...results,
+      page: await Promise.all(
+        results.page.map((article) => toPublicArticle(ctx, article)),
+      ),
+    };
+  },
+});
+
 export const getFeaturedArticles = query({
   args: {},
   returns: v.array(publicArticleValidator),
@@ -200,25 +242,7 @@ export const getFeaturedArticles = query({
       .take(4);
 
     return await Promise.all(
-      articles.map(async (article) => {
-        const [category, cover] = await Promise.all([
-          ctx.db.get(article.categoryId),
-          article.coverImageId
-            ? ctx.db.get(article.coverImageId)
-            : Promise.resolve(null),
-        ]);
-        return {
-          title: article.title,
-          excerpt: article.excerpt,
-          excerptContent: article.excerptContent ?? null,
-          slug: article.slug,
-          category: category?.name ?? "Économie",
-          publishedAt: article.publishedAt ?? null,
-          isPremium: article.isPremium,
-          coverUrl: cover ? await ctx.storage.getUrl(cover.storageId) : null,
-          coverAlt: cover?.alt ?? null,
-        };
-      }),
+      articles.map((article) => toPublicArticle(ctx, article)),
     );
   },
 });

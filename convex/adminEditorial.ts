@@ -177,32 +177,6 @@ const parseEditorContent = (content: string): unknown => {
   }
 };
 
-async function ensureFeaturedCapacity(
-  ctx: MutationCtx,
-  shouldBeFeatured: boolean,
-  currentArticleId?: Id<"articles">,
-) {
-  if (!shouldBeFeatured) {
-    return;
-  }
-
-  const featuredArticles = await ctx.db
-    .query("articles")
-    .withIndex("by_status_and_isFeatured_and_publishedAt", (q) =>
-      q.eq("status", "published").eq("isFeatured", true),
-    )
-    .take(5);
-  const otherFeaturedCount = featuredArticles.filter(
-    (article) => article._id !== currentArticleId,
-  ).length;
-
-  if (otherFeaturedCount >= 4) {
-    throw new ConvexError(
-      "La page d’accueil affiche au maximum quatre articles à la une.",
-    );
-  }
-}
-
 export const listArticles = query({
   args: {
     searchTerm: v.string(),
@@ -598,9 +572,6 @@ export const createArticle = mutation({
     }
     const { tagIds = [], tagNames = [], ...articleData } = args;
     const tags = await getSelectedArticleTags(ctx, tagIds, tagNames);
-    if (args.status === "published") {
-      await ensureFeaturedCapacity(ctx, args.isFeatured);
-    }
     let suffix = 2;
     while (
       await ctx.db
@@ -664,10 +635,6 @@ export const updateArticle = mutation({
       args.tagIds ?? [],
       args.tagNames ?? [],
     );
-    if (args.status === "published") {
-      await ensureFeaturedCapacity(ctx, args.isFeatured, article._id);
-    }
-
     let suffix = 2;
     while (true) {
       const existing = await ctx.db
