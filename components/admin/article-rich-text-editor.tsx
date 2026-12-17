@@ -76,6 +76,7 @@ const editorTheme = {
     strikethrough: "line-through",
     code: "rounded bg-secondary px-1 py-0.5 font-mono text-[0.9em]",
   },
+  link: "cursor-pointer font-semibold text-cyan underline decoration-cyan/50 underline-offset-2 hover:text-editorial-accent",
 };
 
 function isSafeLink(value: string) {

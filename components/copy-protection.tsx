@@ -16,16 +16,27 @@ function isEditableTarget(target: EventTarget | null) {
   return element !== null && element.closest(editableSelector) !== null;
 }
 
+function isCopyProtectedTarget(target: EventTarget | null) {
+  const element =
+    target instanceof Element
+      ? target
+      : target instanceof Node
+        ? target.parentElement
+        : null;
+
+  return element !== null && element.closest("[data-copy-protected]") !== null;
+}
+
 export function CopyProtection() {
   useEffect(() => {
     function preventCopy(event: ClipboardEvent) {
-      if (!isEditableTarget(event.target)) {
+      if (isCopyProtectedTarget(event.target) || !isEditableTarget(event.target)) {
         event.preventDefault();
       }
     }
 
     function preventContextMenu(event: MouseEvent) {
-      if (!isEditableTarget(event.target)) {
+      if (isCopyProtectedTarget(event.target) || !isEditableTarget(event.target)) {
         event.preventDefault();
       }
     }

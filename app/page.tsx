@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import {
-  ArrowDown,
   ArrowUp,
   Mail,
   Phone,
@@ -111,15 +110,6 @@ function HeroSection() {
         fallbackBriefs={heroBriefs}
         fallbackLead={heroLead}
       />
-      <div className="mt-5 flex items-center justify-center gap-2" aria-hidden="true">
-        <span className="h-2 w-8 rounded-full bg-editorial-accent" />
-        <span className="h-2 w-2 rounded-full bg-border" />
-        <span className="h-2 w-2 rounded-full bg-border" />
-        <span className="ml-2 hidden items-center gap-1 text-xs font-semibold uppercase tracking-wide text-meta sm:inline-flex">
-          Défiler
-          <ArrowDown className="h-3.5 w-3.5" />
-        </span>
-      </div>
     </section>
   );
 }

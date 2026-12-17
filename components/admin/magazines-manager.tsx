@@ -34,6 +34,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { ImageCropField } from "@/components/admin/image-crop-field";
 import {
   NativeSelect,
   NativeSelectOption,
@@ -128,6 +129,9 @@ export function MagazinesManager() {
     const selected = magazineDetail?.magazine;
 
     try {
+      if (formData.get("coverFileCropPending") === "true") {
+        throw new Error("Validez ou annulez le recadrage de la couverture avant d’enregistrer.");
+      }
       const coverFile = formData.get("coverFile");
       let coverImageId: Id<"media"> | null = selected?.coverImageId ?? null;
       if (coverFile instanceof File && coverFile.size > 0) {
@@ -602,20 +606,17 @@ function MagazineForm({
           />
         </div>
       )}
-      <label className="block space-y-1.5">
-        <span className="text-sm font-semibold text-ink">
-          Image de couverture {magazine?.coverImageId ? "(remplacer)" : ""}
-        </span>
-        <input
+      <div className="space-y-1.5">
+        <ImageCropField
           accept="image/avif,image/gif,image/jpeg,image/png,image/webp"
-          className="block min-h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-sm text-ink file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-1 file:text-xs file:font-semibold file:text-brand"
+          aspect={0.72}
+          label={`Image de couverture${magazine?.coverImageId ? " (remplacer)" : ""}`}
           name="coverFile"
-          type="file"
         />
         <span className="block text-xs text-meta">
           JPEG, PNG, WebP, GIF ou AVIF · 10 Mo maximum. Une image est obligatoire.
         </span>
-      </label>
+      </div>
       <Field
         label="Texte alternatif de la couverture"
         name="coverAlt"

@@ -62,7 +62,12 @@ export function AdminDashboard() {
   const articles = usePaginatedQuery(
     api.adminEditorial.listArticles,
     canAccess("articles")
-      ? { searchTerm: "", categoryId: null, sortDirection: "desc" }
+      ? {
+          searchTerm: "",
+          categoryId: null,
+          featuredOnly: false,
+          sortDirection: "desc",
+        }
       : "skip",
     { initialNumItems: 5 },
   );

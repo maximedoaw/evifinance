@@ -18,6 +18,7 @@ import {
   Search,
   Tags,
   Trash2,
+  X,
 } from "lucide-react";
 import type { FunctionReturnType } from "convex/server";
 
@@ -46,6 +47,7 @@ import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { slugify } from "@/lib/categories";
 import { ArticleRichTextEditor } from "@/components/admin/article-rich-text-editor";
 import { CategoryOrderManager } from "@/components/admin/category-order-manager";
+import { ImageCropField } from "@/components/admin/image-crop-field";
 import {
   AdminListViewToggle,
   useAdminListView,
@@ -66,6 +68,14 @@ type CategorySummary = FunctionReturnType<
 type TagSummary = FunctionReturnType<
   typeof api.adminEditorial.listTags
 >["page"][number];
+type SelectedArticleTag = {
+  _id: Id<"tags">;
+  name: string;
+};
+type ArticleKeyword = {
+  name: string;
+  tagId: Id<"tags"> | null;
+};
 type PageSummary = FunctionReturnType<
   typeof api.adminEditorial.listPages
 >["page"][number];
@@ -149,6 +159,7 @@ export function EditorialManager({
   const [actionError, setActionError] = useState<string | null>(null);
   const [selectedCategoryId, setSelectedCategoryId] =
     useState<Id<"categories"> | null>(null);
+  const [featuredOnly, setFeaturedOnly] = useState(false);
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
 
   const articlesPage = usePaginatedQuery(
@@ -157,6 +168,7 @@ export function EditorialManager({
       ? {
           searchTerm: debouncedSearchTerm,
           categoryId: selectedCategoryId,
+          featuredOnly,
           sortDirection,
         }
       : "skip",
@@ -199,8 +211,8 @@ export function EditorialManager({
       ? { articleId: selectedArticle._id }
       : "skip",
   );
-  const articleTagIds = useQuery(
-    api.adminEditorial.getArticleTagIdsForEdit,
+  const articleTagsForEdit = useQuery(
+    api.adminEditorial.getArticleTagsForEdit,
     resource === "articles" && selectedArticle
       ? { articleId: selectedArticle._id }
       : "skip",
@@ -317,6 +329,9 @@ export function EditorialManager({
 
     try {
       if (resource === "articles") {
+        if (formData.get("coverImageCropPending") === "true") {
+          throw new Error("Validez ou annulez le recadrage de l’image avant d’enregistrer.");
+        }
         const category = categories.find(
           (item) => item._id === value("categoryId"),
         );
@@ -387,14 +402,13 @@ export function EditorialManager({
           isFeatured: checked("isFeatured"),
           isPinned: checked("isPinned"),
           readingTime: Number(value("readingTime")),
-          tagIds: Array.from(
-            new Set(
-              formData
-                .getAll("tagIds")
-                .filter((tagId): tagId is string => typeof tagId === "string")
-                .map((tagId) => tagId as Id<"tags">),
-            ),
-          ),
+          tagIds: formData
+            .getAll("tagIds")
+            .filter((tagId): tagId is string => typeof tagId === "string")
+            .map((tagId) => tagId as Id<"tags">),
+          tagNames: formData
+            .getAll("tagNames")
+            .filter((tagName): tagName is string => typeof tagName === "string"),
         };
         if (selectedArticle) {
           await updateArticle({
@@ -556,7 +570,7 @@ export function EditorialManager({
   const isEditingDetailLoading =
     Boolean(editingId) &&
     ((resource === "articles" &&
-      (articleDetail === undefined || articleTagIds === undefined)) ||
+      (articleDetail === undefined || articleTagsForEdit === undefined)) ||
       (resource === "pages" && pageDetail === undefined));
   const pendingActionTitle =
     rows.find((row) => row.id === pendingAction?.id)?.title ?? info.noun;
@@ -645,7 +659,27 @@ export function EditorialManager({
       </div>
 
       {resource === "articles" && (
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <label className="space-y-1.5">
+            <span className="block text-xs font-semibold text-meta">
+              Mise en avant
+            </span>
+            <NativeSelect
+              aria-label="Filtrer les articles à la une"
+              className="w-full"
+              onChange={(event) =>
+                setFeaturedOnly(event.target.value === "featured")
+              }
+              value={featuredOnly ? "featured" : "all"}
+            >
+              <NativeSelectOption value="all">
+                Tous les articles
+              </NativeSelectOption>
+              <NativeSelectOption value="featured">
+                À la une sur l’accueil
+              </NativeSelectOption>
+            </NativeSelect>
+          </label>
           <label className="space-y-1.5">
             <span className="block text-xs font-semibold text-meta">
               Filtrer par catégorie
@@ -888,6 +922,7 @@ export function EditorialManager({
       >
         <DialogContent
           className="max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-2xl overflow-y-auto rounded-2xl bg-white p-5 sm:max-w-2xl sm:p-7"
+          data-copy-protected={resource === "articles" ? "" : undefined}
           showCloseButton
         >
           <DialogTitle className="pr-10 text-xl font-extrabold text-ink">
@@ -903,11 +938,13 @@ export function EditorialManager({
               key={editorSession}
               articleImage={articleImage}
               articleTagsLoading={
-                resource === "articles" && articleTagOptions === undefined
+                resource === "articles" &&
+                (articleTagOptions === undefined ||
+                  (selectedArticle !== undefined &&
+                    articleTagsForEdit === undefined))
               }
               categories={categories}
               articleTags={articleTagOptions ?? []}
-              selectedArticleTagIds={articleTagIds ?? []}
               errorMessage={errorMessage}
               isEditing={Boolean(editingId)}
               isSaving={isSaving}
@@ -915,6 +952,7 @@ export function EditorialManager({
               onCancel={closeEditor}
               onSubmit={saveEditorialEntry}
               resource={resource}
+              selectedArticleTags={articleTagsForEdit ?? []}
             />
           )}
         </DialogContent>
@@ -1119,7 +1157,7 @@ function EditorialForm({
   resource,
   item,
   categories,
-  selectedArticleTagIds,
+  selectedArticleTags,
   isEditing,
   isSaving,
   errorMessage,
@@ -1132,7 +1170,7 @@ function EditorialForm({
   resource: EditorialResource;
   item: FormItem;
   categories: CategorySummary[];
-  selectedArticleTagIds: Id<"tags">[];
+  selectedArticleTags: SelectedArticleTag[];
   isEditing: boolean;
   isSaving: boolean;
   errorMessage: string | null;
@@ -1148,11 +1186,82 @@ function EditorialForm({
   const [titleValue, setTitleValue] = useState(
     article?.title ?? category?.name ?? "",
   );
-  const [selectedTagIds, setSelectedTagIds] = useState<Id<"tags">[]>(
-    selectedArticleTagIds,
-  );
   const [tagSearch, setTagSearch] = useState("");
-  const normalizedTagSearch = tagSearch.trim().toLocaleLowerCase("fr");
+  const [selectedKeywords, setSelectedKeywords] = useState<ArticleKeyword[]>(
+    () =>
+      selectedArticleTags.map((tag) => ({ name: tag.name, tagId: tag._id })),
+  );
+  const [keywordError, setKeywordError] = useState<string | null>(null);
+
+  function addKeywordTokens(rawInput: string) {
+    const candidates = rawInput.split(/[\s,]+/u).filter(Boolean);
+    if (candidates.length === 0) return;
+
+    const nextKeywords = [...selectedKeywords];
+    let error: string | null = null;
+    for (const candidate of candidates) {
+      if (candidate.length > 60) {
+        error = "Chaque mot-clé doit contenir au maximum 60 caractères.";
+        continue;
+      }
+      const keywordSlug = slugify(candidate);
+      if (!keywordSlug) {
+        error = "Saisissez un mot-clé contenant des lettres ou des chiffres.";
+        continue;
+      }
+      if (nextKeywords.some((keyword) => slugify(keyword.name) === keywordSlug)) {
+        continue;
+      }
+      if (nextKeywords.length >= 8) {
+        error = "Un article ne peut pas avoir plus de 8 mots-clés.";
+        break;
+      }
+
+      const existingTag = articleTags.find(
+        (tag) =>
+          slugify(tag.name) === keywordSlug ||
+          slugify(tag.slug) === keywordSlug,
+      );
+      nextKeywords.push({
+        name: existingTag?.name ?? candidate,
+        tagId: existingTag?._id ?? null,
+      });
+    }
+
+    setSelectedKeywords(nextKeywords);
+    setTagSearch("");
+    setKeywordError(error);
+  }
+
+  function removeKeyword(keywordName: string) {
+    setSelectedKeywords((current) =>
+      current.filter((keyword) => keyword.name !== keywordName),
+    );
+    setKeywordError(null);
+  }
+
+  function addExistingTag(tag: TagSummary) {
+    if (
+      selectedKeywords.some(
+        (keyword) =>
+          keyword.tagId === tag._id ||
+          slugify(keyword.name) === slugify(tag.name),
+      )
+    ) {
+      setTagSearch("");
+      return;
+    }
+    if (selectedKeywords.length >= 8) {
+      setKeywordError("Un article ne peut pas avoir plus de 8 mots-clés.");
+      return;
+    }
+    setSelectedKeywords((current) => [
+      ...current,
+      { name: tag.name, tagId: tag._id },
+    ]);
+    setTagSearch("");
+    setKeywordError(null);
+  }
 
   return (
     <form className="mt-5 space-y-4" onSubmit={onSubmit}>
@@ -1182,6 +1291,49 @@ function EditorialForm({
               name="excerptContent"
             />
           </div>
+          <div className="space-y-3 rounded-xl border border-border bg-secondary/30 p-4">
+            <div>
+              <h3 className="text-sm font-bold text-ink">Image de couverture</h3>
+              <p className="mt-1 text-xs leading-5 text-meta">
+                Choisissez une image, ajustez son cadrage et vérifiez l’aperçu
+                avant de l’enregistrer.
+              </p>
+            </div>
+            {articleImage?.url && (
+              <div className="space-y-1.5">
+                <span className="block text-xs font-semibold text-meta">
+                  Image actuellement publiée
+                </span>
+                <Image
+                  alt={articleImage.alt}
+                  className="aspect-video w-full rounded-lg border border-border object-cover"
+                  height={360}
+                  src={articleImage.url}
+                  unoptimized
+                  width={640}
+                />
+              </div>
+            )}
+            <ImageCropField
+              accept="image/avif,image/gif,image/jpeg,image/png,image/webp"
+              aspect={16 / 9}
+              label="Sélectionner une nouvelle image"
+              name="coverImage"
+            />
+            <span className="block text-xs text-meta">
+              JPEG, PNG, WebP, GIF ou AVIF · 10 Mo maximum.
+            </span>
+          </div>
+          <Field
+            label="Texte alternatif de l’image"
+            name="coverAlt"
+            defaultValue={articleImage?.alt ?? ""}
+          />
+          <Field
+            label="Légende de l’image"
+            name="coverCaption"
+            defaultValue={article?.coverCaption ?? ""}
+          />
           <label className="block space-y-1.5">
             <span className="text-sm font-semibold text-ink">Catégorie</span>
             <select
@@ -1217,80 +1369,134 @@ function EditorialForm({
                 </p>
               </div>
               <span className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-meta">
-                {selectedTagIds.length}/8
+                {selectedKeywords.length}/8
               </span>
             </div>
-            {selectedTagIds.map((tagId) => (
-              <input key={tagId} name="tagIds" type="hidden" value={tagId} />
-            ))}
-            <Input
-              aria-label="Rechercher un tag"
-              className="h-10 bg-white"
-              onChange={(event) => setTagSearch(event.target.value)}
-              placeholder="Rechercher un tag existant"
-              type="search"
-              value={tagSearch}
-            />
-            {articleTagsLoading ? (
-              <p className="text-xs text-meta">Chargement des tags…</p>
-            ) : articleTags.length === 0 ? (
-              <p className="text-xs leading-5 text-meta">
-                Aucun tag n’est disponible.{" "}
-                <Link
-                  className="font-semibold text-editorial-accent underline underline-offset-2"
-                  href="/admin/editorial/tags"
-                  target="_blank"
+            {selectedKeywords.map((keyword) =>
+              keyword.tagId ? (
+                <input
+                  key={keyword.tagId}
+                  name="tagIds"
+                  type="hidden"
+                  value={keyword.tagId}
+                />
+              ) : (
+                <input
+                  key={keyword.name}
+                  name="tagNames"
+                  type="hidden"
+                  value={keyword.name}
+                />
+              ),
+            )}
+            <div className="flex min-h-12 flex-wrap items-center gap-2 rounded-lg border border-input bg-white p-2 focus-within:ring-2 focus-within:ring-gold">
+              {selectedKeywords.map((keyword) => (
+                <span
+                  className="inline-flex max-w-full items-center gap-1 rounded-full bg-brand/10 py-1 pl-3 pr-1 text-sm font-medium text-brand"
+                  key={keyword.tagId ?? keyword.name}
                 >
-                  Créer des tags
-                </Link>{" "}
-                avant de les associer à cet article.
+                  <span className="max-w-56 truncate">{keyword.name}</span>
+                  <button
+                    aria-label={`Supprimer le mot-clé ${keyword.name}`}
+                    className="inline-flex size-7 shrink-0 items-center justify-center rounded-full hover:bg-brand/10 focus-visible:outline-2 focus-visible:outline-brand"
+                    onClick={() => removeKeyword(keyword.name)}
+                    type="button"
+                  >
+                    <X aria-hidden="true" className="size-4" />
+                  </button>
+                </span>
+              ))}
+              <Input
+                aria-label="Ajouter un mot-clé"
+                className="h-9 min-w-36 flex-1 border-0 bg-transparent px-2 shadow-none focus-visible:ring-0"
+                disabled={articleTagsLoading || selectedKeywords.length >= 8}
+                onBlur={() => {
+                  if (tagSearch.trim()) addKeywordTokens(tagSearch);
+                }}
+                onChange={(event) => {
+                  setTagSearch(event.target.value);
+                  setKeywordError(null);
+                }}
+                onKeyDown={(event) => {
+                  if (event.nativeEvent.isComposing) return;
+                  if (
+                    event.key === "Backspace" &&
+                    tagSearch.length === 0 &&
+                    selectedKeywords.length > 0
+                  ) {
+                    removeKeyword(selectedKeywords[selectedKeywords.length - 1].name);
+                    return;
+                  }
+                  if (![" ", "Tab", "Enter", ","].includes(event.key)) return;
+                  if (!tagSearch.trim()) {
+                    if (event.key === " ") event.preventDefault();
+                    return;
+                  }
+                  event.preventDefault();
+                  addKeywordTokens(tagSearch);
+                }}
+                onPaste={(event) => {
+                  const pastedText = event.clipboardData.getData("text");
+                  if (/[\s,]/u.test(pastedText)) {
+                    event.preventDefault();
+                    addKeywordTokens(pastedText);
+                  }
+                }}
+                placeholder={
+                  articleTagsLoading
+                    ? "Chargement des mots-clés…"
+                    : selectedKeywords.length >= 8
+                      ? "Limite de 8 mots-clés atteinte"
+                      : "Saisir un mot-clé puis espace ou Tab"
+                }
+                type="text"
+                value={tagSearch}
+              />
+            </div>
+            {keywordError && (
+              <p className="text-xs text-editorial-red" role="alert">
+                {keywordError}
               </p>
-            ) : (
-              <div className="grid max-h-52 gap-1 overflow-y-auto rounded-lg border border-border bg-white p-2 sm:grid-cols-2">
-                {articleTags.map((tag) => {
-                  const isSelected = selectedTagIds.includes(tag._id);
-                  const isVisible =
-                    !normalizedTagSearch ||
-                    tag.name.toLocaleLowerCase("fr").includes(normalizedTagSearch) ||
-                    tag.slug.toLocaleLowerCase("fr").includes(normalizedTagSearch);
-                  return (
-                    <label
-                      className="flex min-h-10 items-center gap-2 rounded-md px-2 text-sm text-ink hover:bg-secondary"
-                      hidden={!isVisible}
+            )}
+            {articleTagsLoading ? (
+              <p className="text-xs text-meta">Chargement des mots-clés…</p>
+            ) : tagSearch.trim() ? (
+              <div className="flex flex-wrap gap-2">
+                {articleTags
+                  .filter((tag) => {
+                    const searchSlug = slugify(tagSearch);
+                    return (
+                      searchSlug &&
+                      (slugify(tag.name).includes(searchSlug) ||
+                        slugify(tag.slug).includes(searchSlug)) &&
+                      !selectedKeywords.some(
+                        (keyword) =>
+                          keyword.tagId === tag._id ||
+                          slugify(keyword.name) === slugify(tag.name),
+                      )
+                    );
+                  })
+                  .slice(0, 5)
+                  .map((tag) => (
+                    <button
+                      className="rounded-full border border-border bg-white px-3 py-1 text-xs text-ink hover:border-brand hover:text-brand"
                       key={tag._id}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => addExistingTag(tag)}
+                      type="button"
                     >
-                      <input
-                        checked={isSelected}
-                        className="size-4 shrink-0 accent-brand"
-                        disabled={!isSelected && selectedTagIds.length >= 8}
-                        onChange={(event) => {
-                          setSelectedTagIds((current) =>
-                            event.target.checked
-                              ? [...current, tag._id]
-                              : current.filter((id) => id !== tag._id),
-                          );
-                        }}
-                        type="checkbox"
-                      />
-                      <span className="truncate">{tag.name}</span>
-                    </label>
-                  );
-                })}
-                {normalizedTagSearch &&
-                  !articleTags.some(
-                    (tag) =>
-                      tag.name
-                        .toLocaleLowerCase("fr")
-                        .includes(normalizedTagSearch) ||
-                      tag.slug
-                        .toLocaleLowerCase("fr")
-                        .includes(normalizedTagSearch),
-                  ) && (
-                  <p className="col-span-full px-2 py-3 text-xs text-meta">
-                    Aucun tag ne correspond à cette recherche.
-                  </p>
-                  )}
+                      {tag.name}
+                    </button>
+                  ))}
+                <p className="w-full text-xs text-meta">
+                  Les termes saisis seront créés automatiquement comme tags.
+                </p>
               </div>
+            ) : (
+              <p className="text-xs leading-5 text-meta">
+                Validez chaque terme avec espace, Tabulation, Entrée ou une
+                virgule. Les nouveaux termes seront créés comme tags.
+              </p>
             )}
           </div>
           <SelectField
@@ -1309,45 +1515,6 @@ function EditorialForm({
             <span className="block text-sm font-semibold text-ink">Contenu</span>
             <ArticleRichTextEditor content={initialContent} />
           </div>
-          {articleImage?.url && (
-            <div className="space-y-1.5">
-              <span className="block text-sm font-semibold text-ink">
-                Image actuelle
-              </span>
-              <Image
-                alt={articleImage.alt}
-                className="aspect-video w-full rounded-lg border border-border object-cover"
-                height={360}
-                src={articleImage.url}
-                unoptimized
-                width={640}
-              />
-            </div>
-          )}
-          <label className="block space-y-1.5">
-            <span className="text-sm font-semibold text-ink">
-              Image de couverture
-            </span>
-            <input
-              accept="image/avif,image/gif,image/jpeg,image/png,image/webp"
-              className="block min-h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-sm text-ink file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-1 file:text-xs file:font-semibold file:text-brand"
-              name="coverImage"
-              type="file"
-            />
-            <span className="block text-xs text-meta">
-              JPEG, PNG, WebP, GIF ou AVIF · 10 Mo maximum.
-            </span>
-          </label>
-          <Field
-            label="Texte alternatif de l’image"
-            name="coverAlt"
-            defaultValue={articleImage?.alt ?? ""}
-          />
-          <Field
-            label="Légende de l’image"
-            name="coverCaption"
-            defaultValue={article?.coverCaption ?? ""}
-          />
           <Field
             label="Temps de lecture (minutes)"
             name="readingTime"

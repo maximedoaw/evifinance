@@ -84,19 +84,61 @@ const maxArticleTags = 8;
 async function getSelectedArticleTags(
   ctx: MutationCtx,
   tagIds: Id<"tags">[],
+  tagNames: string[],
 ) {
-  if (tagIds.length > maxArticleTags) {
+  if (tagIds.length + tagNames.length > maxArticleTags) {
     throw new ConvexError(`Un article ne peut pas avoir plus de ${maxArticleTags} tags.`);
   }
   if (new Set(tagIds).size !== tagIds.length) {
     throw new ConvexError("Un même tag ne peut pas être associé plusieurs fois.");
   }
 
-  const tags = await Promise.all(tagIds.map((tagId) => ctx.db.get(tagId)));
-  if (tags.some((tag) => tag === null)) {
+  const selectedTags = await Promise.all(tagIds.map((tagId) => ctx.db.get(tagId)));
+  if (selectedTags.some((tag) => tag === null)) {
     throw new ConvexError("Un des tags sélectionnés n’existe plus.");
   }
-  return tags.filter((tag): tag is Doc<"tags"> => tag !== null);
+
+  const tagsById = new Map(
+    selectedTags
+      .filter((tag): tag is Doc<"tags"> => tag !== null)
+      .map((tag) => [tag._id, tag]),
+  );
+  const uniqueNames = new Map<string, string>();
+  for (const rawName of tagNames) {
+    const name = rawName.trim();
+    const slug = slugifyTitle(name, "");
+    if (!name || name.length > 60 || !slug) {
+      throw new ConvexError("Chaque mot-clé doit contenir de 1 à 60 caractères valides.");
+    }
+    if (!uniqueNames.has(slug)) {
+      uniqueNames.set(slug, name);
+    }
+  }
+
+  for (const [slug, name] of uniqueNames) {
+    const existing = await ctx.db
+      .query("tags")
+      .withIndex("by_slug", (q) => q.eq("slug", slug))
+      .unique();
+    const tagId =
+      existing?._id ??
+      (await ctx.db.insert("tags", {
+        name,
+        slug,
+      }));
+    if (!tagsById.has(tagId)) {
+      const tag = await ctx.db.get(tagId);
+      if (!tag) {
+        throw new ConvexError("Impossible de charger un mot-clé sélectionné.");
+      }
+      tagsById.set(tagId, tag);
+    }
+  }
+
+  if (tagsById.size > maxArticleTags) {
+    throw new ConvexError(`Un article ne peut pas avoir plus de ${maxArticleTags} tags.`);
+  }
+  return [...tagsById.values()];
 }
 
 async function replaceArticleTags(
@@ -165,6 +207,7 @@ export const listArticles = query({
   args: {
     searchTerm: v.string(),
     categoryId: v.union(v.id("categories"), v.null()),
+    featuredOnly: v.boolean(),
     sortDirection: v.union(v.literal("asc"), v.literal("desc")),
     paginationOpts: paginationOptsValidator,
   },
@@ -173,14 +216,41 @@ export const listArticles = query({
     await requireAdmin(ctx, "articles");
     const searchTerm = args.searchTerm.trim();
     const categoryId = args.categoryId;
-    const articlesQuery = searchTerm.length >= 2
-      ? ctx.db.query("articles").withSearchIndex("search_title", (q) => {
+    let page;
+    if (searchTerm.length >= 2) {
+      const searchQuery = ctx.db
+        .query("articles")
+        .withSearchIndex("search_title", (q) => {
           const search = q.search("searchText", searchTerm);
           return categoryId
             ? search.eq("categoryId", categoryId)
             : search;
-        })
-      : categoryId
+        });
+      page = args.featuredOnly
+        ? await searchQuery
+            .filter((q) =>
+              q.and(
+                q.eq(q.field("status"), "published"),
+                q.eq(q.field("isFeatured"), true),
+              ),
+            )
+            .paginate(args.paginationOpts)
+        : await searchQuery.paginate(args.paginationOpts);
+    } else if (args.featuredOnly) {
+      page = await ctx.db
+        .query("articles")
+        .withIndex("by_status_and_isFeatured_and_publishedAt", (q) =>
+          q.eq("status", "published").eq("isFeatured", true),
+        )
+        .filter((q) =>
+          categoryId
+            ? q.eq(q.field("categoryId"), categoryId)
+            : q.eq(q.field("isFeatured"), true),
+        )
+        .order(args.sortDirection)
+        .paginate(args.paginationOpts);
+    } else {
+      const articlesQuery = categoryId
         ? ctx.db
             .query("articles")
             .withIndex("by_category_and_createdAt", (q) =>
@@ -191,7 +261,9 @@ export const listArticles = query({
             .query("articles")
             .withIndex("by_createdAt")
             .order(args.sortDirection);
-    const page = await articlesQuery.paginate(args.paginationOpts);
+      page = await articlesQuery.paginate(args.paginationOpts);
+    }
+
     const articles = await Promise.all(
       page.page.map(async (article) => {
         const category = await ctx.db.get(article.categoryId);
@@ -381,9 +453,14 @@ export const getArticleForEdit = query({
   },
 });
 
-export const getArticleTagIdsForEdit = query({
+export const getArticleTagsForEdit = query({
   args: { articleId: v.id("articles") },
-  returns: v.array(v.id("tags")),
+  returns: v.array(
+    v.object({
+      _id: v.id("tags"),
+      name: v.string(),
+    }),
+  ),
   handler: async (ctx, args) => {
     await requireAdmin(ctx, "articles");
     const article = await ctx.db.get(args.articleId);
@@ -394,7 +471,15 @@ export const getArticleTagIdsForEdit = query({
       .query("articleTags")
       .withIndex("by_article", (q) => q.eq("articleId", args.articleId))
       .take(maxArticleTags);
-    return relations.map((relation) => relation.tagId);
+    const tags = await Promise.all(
+      relations.map((relation) => ctx.db.get(relation.tagId)),
+    );
+    if (tags.some((tag) => tag === null)) {
+      throw new ConvexError("Un mot-clé associé à cet article n’existe plus.");
+    }
+    return tags
+      .filter((tag): tag is Doc<"tags"> => tag !== null)
+      .map((tag) => ({ _id: tag._id, name: tag.name }));
   },
 });
 
@@ -492,6 +577,7 @@ const articleArgs = {
   isPinned: v.boolean(),
   readingTime: v.number(),
   tagIds: v.optional(v.array(v.id("tags"))),
+  tagNames: v.optional(v.array(v.string())),
 };
 
 export const createArticle = mutation({
@@ -510,8 +596,8 @@ export const createArticle = mutation({
     if (!category || category.status === "archived") {
       throw new ConvexError("Choisissez une catégorie active.");
     }
-    const { tagIds = [], ...articleData } = args;
-    const tags = await getSelectedArticleTags(ctx, tagIds);
+    const { tagIds = [], tagNames = [], ...articleData } = args;
+    const tags = await getSelectedArticleTags(ctx, tagIds, tagNames);
     if (args.status === "published") {
       await ensureFeaturedCapacity(ctx, args.isFeatured);
     }
@@ -573,7 +659,11 @@ export const updateArticle = mutation({
     if (!category || category.status === "archived") {
       throw new ConvexError("Choisissez une catégorie active.");
     }
-    const tags = await getSelectedArticleTags(ctx, args.tagIds ?? []);
+    const tags = await getSelectedArticleTags(
+      ctx,
+      args.tagIds ?? [],
+      args.tagNames ?? [],
+    );
     if (args.status === "published") {
       await ensureFeaturedCapacity(ctx, args.isFeatured, article._id);
     }
